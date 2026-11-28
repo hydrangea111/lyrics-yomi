@@ -5,7 +5,7 @@ sys.path.insert(0, ".")
 from make_favicon import draw as icon
 
 W, H = 720, 450
-ORANGE = (255, 107, 0)
+ORANGE = (37, 99, 235)
 im = Image.new("RGB", (W, H), (255, 248, 242))
 d = ImageDraw.Draw(im)
 F = "C:/Windows/Fonts/"

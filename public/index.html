@@ -6,25 +6,25 @@
 <meta name="color-scheme" content="light dark">
 <title>가사 독음 달기</title>
 <meta name="description" content="일본어·중국어·광동어·영어·러시아어·스페인어·포르투갈어·이탈리아어·프랑스어 노래 가사에 한글 독음을 달아 주는 도구. 가사는 서버로 전송되지 않고 브라우저 안에서만 처리됩니다.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22%23ff6b00%22/%3E%3Cg fill=%22%23fff%22 transform=%22translate(32 32) scale(1.1) translate(-32.5 -30)%22%3E%3Cellipse cx=%2219.5%22 cy=%2246%22 rx=%2210%22 ry=%227.5%22 transform=%22rotate(-22 19.5 46)%22/%3E%3Cellipse cx=%2242.5%22 cy=%2240%22 rx=%2210%22 ry=%227.5%22 transform=%22rotate(-22 42.5 40)%22/%3E%3Crect x=%2226.5%22 y=%2215%22 width=%226%22 height=%2231%22/%3E%3Crect x=%2249.5%22 y=%229%22 width=%226%22 height=%2231%22/%3E%3Cpolygon points=%2226.5,13 55.5,6.5 55.5,17.5 26.5,24%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22%232563eb%22/%3E%3Cg fill=%22%23fff%22 transform=%22translate(32 32) scale(1.1) translate(-32.5 -30)%22%3E%3Cellipse cx=%2219.5%22 cy=%2246%22 rx=%2210%22 ry=%227.5%22 transform=%22rotate(-22 19.5 46)%22/%3E%3Cellipse cx=%2242.5%22 cy=%2240%22 rx=%2210%22 ry=%227.5%22 transform=%22rotate(-22 42.5 40)%22/%3E%3Crect x=%2226.5%22 y=%2215%22 width=%226%22 height=%2231%22/%3E%3Crect x=%2249.5%22 y=%229%22 width=%226%22 height=%2231%22/%3E%3Cpolygon points=%2226.5,13 55.5,6.5 55.5,17.5 26.5,24%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#ea580c">
+<meta name="theme-color" content="#2563eb">
 <script>try{var t=localStorage.getItem('yomi.theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
 :root{
-  --bg1:#fff8f1;--bg2:#f8fafc;--bg3:#fff1e6;
+  --bg1:#f2f6ff;--bg2:#f8fafc;--bg3:#eaf1ff;
   --card:#fff;--tx:#1e293b;--mut:#64748b;--faint:#94a3b8;
   --bd:#e2e8f0;--soft:#f1f5f9;--soft2:#f8fafc;
-  --ac:#ea580c;--ac-d:#c2410c;--ac-t:#fff7ed;--ac-bd:#fed7aa;--yomi:#9a3412;
+  --ac:#2563eb;--ac-d:#1d4ed8;--ac-t:#eff6ff;--ac-bd:#bfdbfe;--yomi:#1e3a8a;
   --sh:0 24px 60px rgba(15,23,42,.08),0 2px 8px rgba(15,23,42,.04);
 }
 html[data-theme=dark]{
-  --bg1:#0b1220;--bg2:#0f172a;--bg3:#1a1410;
+  --bg1:#0b1220;--bg2:#0f172a;--bg3:#0e1a33;
   --card:#162033;--tx:#e2e8f0;--mut:#94a3b8;--faint:#64748b;
   --bd:#2a3a52;--soft:#243247;--soft2:#101a2c;
-  --ac:#fb923c;--ac-d:#fdba74;--ac-t:#2a1c12;--ac-bd:#5b3a1f;--yomi:#fdba74;
+  --ac:#60a5fa;--ac-d:#93c5fd;--ac-t:#13243f;--ac-bd:#1e3a64;--yomi:#bfdbfe;
   --sh:0 24px 60px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box}
@@ -38,12 +38,12 @@ body{margin:0;min-height:100vh;color:var(--tx);line-height:1.55;
 .tab{font:inherit;font-size:14px;font-weight:600;color:#475569;background:var(--soft);border:0;border-radius:999px;padding:8px 17px;cursor:pointer;transition:.15s}
 html[data-theme=dark] .tab{color:#cbd5e1}
 .tab:hover{background:var(--bd)}
-.tab[aria-selected=true]{color:#fff;background:var(--ac);box-shadow:0 2px 8px rgba(234,88,12,.38)}
-html[data-theme=dark] .tab[aria-selected=true]{color:#1a1410}
+.tab[aria-selected=true]{color:#fff;background:var(--ac);box-shadow:0 2px 8px rgba(37,99,235,.38)}
+html[data-theme=dark] .tab[aria-selected=true]{color:#0b1220}
 .tab:focus-visible,.seg input:focus-visible+span,button:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .hero{text-align:center;margin:30px 0 24px}
 .hero h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:12px}
-.hero h1 img{width:38px;height:38px;border-radius:10px;box-shadow:0 2px 8px rgba(234,88,12,.35)}
+.hero h1 img{width:38px;height:38px;border-radius:10px;box-shadow:0 2px 8px rgba(37,99,235,.35)}
 .hero p{margin:8px 0 0;font-size:14.5px;color:var(--mut)}
 .hero p b{color:var(--ac-d);font-weight:600}
 .opts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 26px;margin-bottom:22px}
@@ -63,13 +63,13 @@ html[data-theme=dark] .tab[aria-selected=true]{color:#1a1410}
 .lnk:hover{background:var(--soft);color:var(--tx)}
 textarea,#out{flex:1;min-height:380px;width:100%;font:inherit;font-size:16px;line-height:1.85;color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:16px 18px;background:var(--soft2);resize:vertical;outline:0;overflow:auto;white-space:pre-wrap;word-break:break-word}
 textarea::placeholder{color:var(--faint)}
-textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(234,88,12,.14)}
+textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
 #out{background:var(--ac-t);border-color:var(--ac-bd);font-weight:600;color:var(--yomi);resize:none}
 #out .o{color:var(--faint);font-weight:400}
 #out:empty::before{content:"변환 결과가 여기에 표시됩니다.";color:var(--faint);font-weight:400}
 .go{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:20px}
-button.main{font:inherit;font-size:15px;font-weight:700;color:#fff;background:var(--ac);border:0;border-radius:999px;padding:11px 34px;cursor:pointer;box-shadow:0 4px 14px rgba(234,88,12,.35);transition:.15s}
-html[data-theme=dark] button.main{color:#1a1410}
+button.main{font:inherit;font-size:15px;font-weight:700;color:#fff;background:var(--ac);border:0;border-radius:999px;padding:11px 34px;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.35);transition:.15s}
+html[data-theme=dark] button.main{color:#0b1220}
 button.main:hover{background:var(--ac-d)}
 button.main:disabled{opacity:.55;cursor:wait;box-shadow:none}
 #st{font-size:13px;color:var(--mut)}
@@ -89,15 +89,15 @@ button.main:disabled{opacity:.55;cursor:wait;box-shadow:none}
 <main class="shell">
   <div class="tabs" id="tabs" role="tablist" aria-label="언어"></div>
   <select id="lang" hidden>
-    <option value="ja">일본어</option>
-    <option value="zh">중국어</option>
-    <option value="yue">광동어</option>
-    <option value="en">영어</option>
-    <option value="ru">러시아어</option>
-    <option value="es">스페인어</option>
-    <option value="pt">포르투갈어</option>
-    <option value="it">이탈리아어</option>
-    <option value="fr">프랑스어</option>
+    <option value="ja">日本語</option>
+    <option value="zh">中文</option>
+    <option value="yue">粵語</option>
+    <option value="en">English</option>
+    <option value="ru">Русский</option>
+    <option value="es">Español</option>
+    <option value="pt">Português</option>
+    <option value="it">Italiano</option>
+    <option value="fr">Français</option>
   </select>
   <div class="hero">
     <h1><img src="favicon.png" alt="">가사 독음 달기</h1>

@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 
 S = 1024            # 작업 해상도 (64 격자 x 16)
 K = S / 64
-ORANGE = (255, 107, 0, 255)
+ORANGE = (37, 99, 235, 255)
 WHITE = (255, 255, 255, 255)
 
 
@@ -59,7 +59,7 @@ if __name__ == "__main__":
     t = draw(16).resize((128, 128), Image.NEAREST); bg.paste(t, (290, 90), t)
     bg.save("C:/Users/nick3/AppData/Local/Temp/fav_preview2.png")
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-           '<rect width="64" height="64" rx="15" fill="#ff6b00"/>'
+           '<rect width="64" height="64" rx="15" fill="#2563eb"/>'
            '<g fill="#fff" transform="translate(32 32) scale(1.1) translate(-32.5 -30)">'
            '<ellipse cx="19.5" cy="46" rx="10" ry="7.5" transform="rotate(-22 19.5 46)"/>'
            '<ellipse cx="42.5" cy="40" rx="10" ry="7.5" transform="rotate(-22 42.5 40)"/>'
