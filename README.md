@@ -23,7 +23,8 @@
 
 ```
 public/         배포되는 정적 사이트 (index.html, core.js, langs.js, lib/, dict/)
-tools/          사전 JSON 생성(build_dicts.mjs), 파비콘 생성(make_favicon.py)
+src/            index.html 템플릿(index.template.html)과 화면 스크립트(ui_script2.js) — public/index.html은 이 둘을 합친 결과
+tools/          사전 JSON 생성(build_dicts.mjs), 파비콘(make_favicon.py)·허브 썸네일(make_thumb.py) 생성
 desktop/        같은 변환 로직의 Python/Tkinter 데스크톱 버전(일본어·중국어)
 ```
 
