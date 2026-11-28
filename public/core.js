@@ -1,0 +1,147 @@
+/* 가사 독음 달기 - 변환 핵심 (일본어: kuromoji, 중국어: pinyin-pro) */
+(function (root) {
+  "use strict";
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  const JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+  const JONG = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ",
+    "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+
+  const compose = (c, v, j) =>
+    String.fromCharCode(0xAC00 + (CHO.indexOf(c) * 21 + JUNG.indexOf(v)) * 28 + JONG.indexOf(j || ""));
+  const isSyl = (ch) => !!ch && ch >= "가" && ch <= "힣";
+
+  function addJong(text, jong) {
+    if (text && isSyl(text[text.length - 1])) {
+      const code = text.charCodeAt(text.length - 1) - 0xAC00;
+      if (code % 28 === 0) {
+        return [text.slice(0, -1) + String.fromCharCode(0xAC00 + code + JONG.indexOf(jong)), true];
+      }
+    }
+    return [text, false];
+  }
+  function lastVowel(text) {
+    for (let i = text.length - 1; i >= 0; i--) {
+      if (isSyl(text[i])) return JUNG[Math.floor((text.charCodeAt(i) - 0xAC00) / 28) % 21];
+    }
+    return null;
+  }
+
+  /* ---------- 일본어 ---------- */
+  const BASE = ("あ아 い이 う우 え에 お오 か카 き키 く쿠 け케 こ코 さ사 し시 す스 せ세 そ소 " +
+    "た타 ち치 つ츠 て테 と토 な나 に니 ぬ누 ね네 の노 は하 ひ히 ふ후 へ헤 ほ호 " +
+    "ま마 み미 む무 め메 も모 や야 ゆ유 よ요 ら라 り리 る루 れ레 ろ로 わ와 を오 " +
+    "が가 ぎ기 ぐ구 げ게 ご고 ざ자 じ지 ず즈 ぜ제 ぞ조 だ다 ぢ지 づ즈 で데 ど도 " +
+    "ば바 び비 ぶ부 べ베 ぼ보 ぱ파 ぴ피 ぷ푸 ぺ페 ぽ포 ゔ부 " +
+    "ぁ아 ぃ이 ぅ우 ぇ에 ぉ오 ゃ야 ゅ유 ょ요 ゎ와").split(" ");
+  const DIGRAPH = ("きゃ캬 きゅ큐 きょ쿄 ぎゃ갸 ぎゅ규 ぎょ교 しゃ샤 しゅ슈 しょ쇼 しぇ셰 " +
+    "じゃ자 じゅ주 じょ조 じぇ제 ちゃ차 ちゅ추 ちょ초 ちぇ체 " +
+    "にゃ냐 にゅ뉴 にょ뇨 ひゃ햐 ひゅ휴 ひょ효 びゃ뱌 びゅ뷰 びょ뵤 " +
+    "ぴゃ퍄 ぴゅ퓨 ぴょ표 みゃ먀 みゅ뮤 みょ묘 りゃ랴 りゅ류 りょ료 " +
+    "ふぁ파 ふぃ피 ふぇ페 ふぉ포 ふゅ퓨 てぃ티 てゅ튜 でぃ디 でゅ듀 とぅ투 どぅ두 " +
+    "うぃ위 うぇ웨 うぉ워 つぁ차 つぃ치 つぇ체 つぉ초 " +
+    "ゔぁ바 ゔぃ비 ゔぇ베 ゔぉ보 ゔゅ뷰 くぁ콰 ぐぁ과 いぇ예").split(" ");
+  const KANA1 = {}, KANA2 = {};
+  BASE.forEach((p) => { KANA1[p[0]] = p.slice(1); });
+  DIGRAPH.forEach((p) => { KANA2[p.slice(0, 2)] = p.slice(2); });
+  const SIMPLE_V = { "ㅘ": "ㅏ", "ㅝ": "ㅓ", "ㅟ": "ㅣ", "ㅞ": "ㅔ", "ㅑ": "ㅏ", "ㅕ": "ㅓ", "ㅛ": "ㅗ", "ㅠ": "ㅜ", "ㅖ": "ㅔ", "ㅒ": "ㅐ" };
+
+  const kataToHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+  function kanaToHangul(src, longMode) {
+    const s = kataToHira(src);
+    let out = "";
+    for (let i = 0; i < s.length;) {
+      const c = s[i], two = s.slice(i, i + 2);
+      if (KANA2[two]) { out += KANA2[two]; i += 2; }
+      else if (KANA1[c]) { out += KANA1[c]; i += 1; }
+      else if (c === "っ") { out = addJong(out, "ㅅ")[0]; i += 1; }
+      else if (c === "ん") {
+        const r = addJong(out, "ㄴ"); out = r[0];
+        if (!r[1]) out += "응";
+        i += 1;
+      } else if (c === "ー" || c === "ｰ") {
+        if (longMode !== "skip") {
+          const v = lastVowel(out);
+          if (v) out += compose("ㅇ", SIMPLE_V[v] || v);
+        }
+        i += 1;
+      } else { out += c; i += 1; }
+    }
+    return out;
+  }
+
+  const JA_FIX = { "私": "ワタシ" };
+  const ATTACH_POS = ["助詞", "助動詞", "記号"];
+
+  function japaneseLine(tokens, longMode) {
+    let out = "";
+    for (const t of tokens) {
+      const surf = t.surface_form;
+      if (!surf.trim()) { out += surf; continue; }
+      const pos = t.pos, pos2 = t.pos_detail_1 || "";
+      const reading = t.reading && t.reading !== "*" ? t.reading : null;
+      const pron = t.pronunciation && t.pronunciation !== "*" ? t.pronunciation : null;
+      let src;
+      if (pos === "助詞" && pron) src = pron;                         // は→와, へ→에, を→오
+      else if (longMode === "keep") src = reading || pron;
+      else src = pron || reading;
+      if (!src) src = surf;
+      else if (longMode === "keep" && pos !== "助詞" && reading && pron &&
+        reading.endsWith("ハ") && pron.endsWith("ワ")) src = src.slice(0, -1) + "ワ"; // こんにちは
+      if (JA_FIX[surf]) src = JA_FIX[surf];
+      const piece = kanaToHangul(src, longMode);
+      const attached = ATTACH_POS.includes(pos) || pos2.includes("接尾") || !out;
+      if (!attached && !/[ 「『(（]$/.test(out)) out += " ";
+      out += piece;
+    }
+    return out;
+  }
+
+  /* ---------- 중국어 ---------- */
+  const INIT = { b: "ㅂ", p: "ㅍ", m: "ㅁ", f: "ㅍ", d: "ㄷ", t: "ㅌ", n: "ㄴ", l: "ㄹ", g: "ㄱ", k: "ㅋ", h: "ㅎ",
+    j: "ㅈ", q: "ㅊ", x: "ㅅ", zh: "ㅈ", ch: "ㅊ", sh: "ㅅ", r: "ㄹ", z: "ㅉ", c: "ㅊ", s: "ㅆ" };
+  const INIT_ORDER = ["zh", "ch", "sh"].concat("bpmfdtnlgkhjqxrzcs".split(""));
+  const FIN = {
+    a: ["ㅏ", "", ""], o: ["ㅗ", "", ""], e: ["ㅓ", "", ""], i: ["ㅣ", "", ""], u: ["ㅜ", "", ""], "ü": ["ㅟ", "", ""],
+    ai: ["ㅏ", "", "이"], ei: ["ㅔ", "", "이"], ao: ["ㅏ", "", "오"], ou: ["ㅓ", "", "우"],
+    an: ["ㅏ", "ㄴ", ""], en: ["ㅓ", "ㄴ", ""], ang: ["ㅏ", "ㅇ", ""], eng: ["ㅓ", "ㅇ", ""], ong: ["ㅜ", "ㅇ", ""],
+    ia: ["ㅑ", "", ""], ie: ["ㅖ", "", ""], iao: ["ㅑ", "", "오"], iu: ["ㅠ", "", ""],
+    ian: ["ㅖ", "ㄴ", ""], in: ["ㅣ", "ㄴ", ""], iang: ["ㅑ", "ㅇ", ""], ing: ["ㅣ", "ㅇ", ""], iong: ["ㅠ", "ㅇ", ""],
+    ua: ["ㅘ", "", ""], uo: ["ㅝ", "", ""], uai: ["ㅘ", "", "이"], ui: ["ㅜ", "", "이"],
+    uan: ["ㅘ", "ㄴ", ""], un: ["ㅜ", "ㄴ", ""], uang: ["ㅘ", "ㅇ", ""],
+    "üe": ["ㅞ", "", ""], "üan": ["ㅟ", "", "안"], "ün": ["ㅟ", "ㄴ", ""],
+  };
+  const ZERO = { a: "아", ai: "아이", an: "안", ang: "앙", ao: "아오", e: "어", ei: "에이", en: "언", eng: "엉", er: "얼",
+    o: "오", ou: "어우", yi: "이", ya: "야", yao: "야오", ye: "예", you: "유", yan: "옌", yin: "인", yang: "양",
+    ying: "잉", yong: "융", wu: "우", wa: "와", wo: "워", wai: "와이", wei: "웨이", wan: "완", wen: "원",
+    wang: "왕", weng: "웡", yu: "위", yue: "웨", yuan: "위안", yun: "윈" };
+  const NO_GLIDE = { "ㅑ": "ㅏ", "ㅕ": "ㅓ", "ㅛ": "ㅗ", "ㅠ": "ㅜ", "ㅖ": "ㅔ", "ㅒ": "ㅐ" };
+
+  function pinyinToHangul(py) {
+    py = py.toLowerCase().replace(/v/g, "ü");
+    if (ZERO[py]) return ZERO[py];
+    const ini = INIT_ORDER.find((i) => py.startsWith(i)) || "";
+    let fin = py.slice(ini.length);
+    if (!ini || !fin) return null;
+    if ("jqx".includes(ini) && fin[0] === "u") fin = "ü" + fin.slice(1);
+    const cho = INIT[ini];
+    if (fin === "i" && ["zh", "ch", "sh", "r", "z", "c", "s"].includes(ini)) return compose(cho, "ㅡ");
+    if (fin === "üe" && (ini === "n" || ini === "l")) return compose(cho, "ㅟ") + "에";
+    if (!FIN[fin]) return null;
+    let [jung, jong, tail] = FIN[fin];
+    if ("ㅈㅊㅉ".includes(cho)) jung = NO_GLIDE[jung] || jung;
+    return compose(cho, jung, jong) + tail;
+  }
+
+  /* items: pinyin-pro type:"all" 결과. 한자(isZh)만 변환하고 나머지는 원문 그대로 */
+  function chineseLine(items) {
+    return items.map((it) => {
+      if (!it.isZh) return it.origin;
+      return pinyinToHangul(it.pinyin) || it.origin;
+    }).join("");
+  }
+
+  const api = { kanaToHangul, japaneseLine, pinyinToHangul, chineseLine };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.DokeumCore = api;
+})(typeof self !== "undefined" ? self : this);

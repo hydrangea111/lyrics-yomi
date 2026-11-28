@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가사 독음 달기</title>
+<meta name="description" content="일본어·중국어·광동어·영어·러시아어·스페인어·포르투갈어·이탈리아어·프랑스어 노래 가사에 한글 독음을 달아 주는 도구. 가사는 서버로 전송되지 않고 브라우저 안에서만 처리됩니다.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22%23ff6b00%22/%3E%3Cg fill=%22%23fff%22 transform=%22translate(32 32) scale(1.1) translate(-32.5 -30)%22%3E%3Cellipse cx=%2219.5%22 cy=%2246%22 rx=%2210%22 ry=%227.5%22 transform=%22rotate(-22 19.5 46)%22/%3E%3Cellipse cx=%2242.5%22 cy=%2240%22 rx=%2210%22 ry=%227.5%22 transform=%22rotate(-22 42.5 40)%22/%3E%3Crect x=%2226.5%22 y=%2215%22 width=%226%22 height=%2231%22/%3E%3Crect x=%2249.5%22 y=%229%22 width=%226%22 height=%2231%22/%3E%3Cpolygon points=%2226.5,13 55.5,6.5 55.5,17.5 26.5,24%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#ff6b00">
+<style>
+:root{--ac:#ff6b00;--ac2:#e25a00;--bg:#fff8f2;--card:#fff;--tx:#241a12;--mut:#7a6a5e;--bd:#f0ddcf}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","맑은 고딕","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+header{background:var(--ac);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
+header h1 img{width:34px;height:34px;border-radius:8px;background:#fff}
+header p{margin:4px 0 0;font-size:13.5px;opacity:.95}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.opts{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.grp b{font-size:13px;color:var(--mut);margin-right:2px}
+label{cursor:pointer;font-size:14px;white-space:nowrap}
+input[type=radio]{accent-color:var(--ac)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+button{font:inherit;font-size:14px;border:1px solid var(--bd);background:#fff;color:var(--tx);border-radius:10px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.main{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700;padding:9px 22px}
+button.main:hover{background:var(--ac2)}
+button:disabled{opacity:.5;cursor:wait}
+select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+#st{margin-left:auto;font-size:13px;color:var(--mut)}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pane{background:var(--card);border:1px solid var(--bd);border-radius:12px;display:flex;flex-direction:column;min-height:420px}
+.pane h2{margin:0;font-size:13px;color:var(--mut);padding:10px 14px 0;font-weight:600}
+textarea,#out{flex:1;border:0;outline:0;resize:vertical;padding:10px 14px 14px;font:inherit;font-size:16px;line-height:1.8;background:transparent;color:var(--tx);min-height:380px;white-space:pre-wrap;overflow:auto}
+#out .o{color:#8a7a6e}
+footer{max-width:1180px;margin:0 auto;padding:6px 16px 40px;color:var(--mut);font-size:12.5px}
+footer li{margin:3px 0}
+@media(max-width:760px){.panes{grid-template-columns:1fr}.pane,textarea,#out{min-height:260px}#st{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="favicon.png" alt="">가사 독음 달기</h1>
+  <p>일본어·중국어·광동어·영어·러시아어·스페인어·포르투갈어·이탈리아어·프랑스어 가사에 한글 독음을 달아 줍니다. 입력한 가사는 서버로 보내지 않고 이 브라우저 안에서만 처리됩니다.</p>
+</header>
+<main>
+  <div class="opts">
+    <div class="grp"><b>언어</b>
+      <select id="lang">
+        <option value="ja">일본어</option>
+        <option value="zh">중국어 (보통화)</option>
+        <option value="yue">광동어 (홍콩)</option>
+        <option value="en">영어</option>
+        <option value="ru">러시아어</option>
+        <option value="es">스페인어</option>
+        <option value="pt">포르투갈어 (브라질)</option>
+        <option value="it">이탈리아어</option>
+        <option value="fr">프랑스어</option>
+      </select>
+    </div>
+    <div class="grp"><b>출력</b>
+      <label><input type="radio" name="lay" value="below" checked> 원문 아래에 독음</label>
+      <label><input type="radio" name="lay" value="only"> 독음만</label>
+    </div>
+    <div class="grp" id="longg"><b>장음</b>
+      <label><input type="radio" name="lng" value="keep" checked> 우·이 그대로 (토우쿄우)</label>
+      <label><input type="radio" name="lng" value="repeat"> 모음 늘임 (토오쿄오)</label>
+      <label><input type="radio" name="lng" value="skip"> 생략 (토쿄)</label>
+    </div>
+  </div>
+  <div class="bar">
+    <button class="main" id="go" disabled>변환 (Ctrl+Enter)</button>
+    <button id="copy">결과 복사</button>
+    <button id="save">텍스트로 저장</button>
+    <button id="open">파일 열기</button>
+    <button id="clr">지우기</button>
+    <input type="file" id="file" accept=".txt,text/plain" hidden>
+    <span id="st">사전을 불러오는 중…</span>
+  </div>
+  <div class="panes">
+    <div class="pane"><h2>원문 가사</h2><textarea id="src" spellcheck="false" placeholder="여기에 가사를 붙여넣으세요."></textarea></div>
+    <div class="pane"><h2>독음 결과</h2><div id="out"></div></div>
+  </div>
+</main>
+<footer>
+  <p id="note"></p>
+  <ul>
+    <li>독음은 한글 맞춤 표기(외래어 표기법에 가깝게)로 만든 근사치입니다. 실제 발음과 다를 수 있으니 결과를 한 번 훑어보세요.</li>
+    <li>사전에 없는 단어(고유명사·속어 등)는 변환하지 않고 원문 그대로 둡니다.</li>
+    <li>이 도구는 사용자가 넣은 가사에 발음 표기만 붙이며, 가사를 저장하거나 제공하지 않습니다. 입력한 내용은 서버로 전송되지 않습니다.</li>
+  </ul>
+</footer>
+<script src="lib/kuromoji.js"></script>
+<script src="lib/pinyin-pro.js"></script>
+<script src="lib/to-jyutping.js"></script>
+<script src="langs.js"></script>
+<script src="core.js"></script>
+<script>
+(function(){
+  const $=s=>document.querySelector(s), val=n=>document.querySelector('input[name='+n+']:checked').value;
+  const st=$('#st'), go=$('#go'), src=$('#src'), out=$('#out'), sel=$('#lang');
+  let tk=null, plain="";
+  const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const NOTES={
+    ja:'일본어는 형태소 분석(kuromoji)으로 한자 읽기와 조사(は→와, へ→에, を→오)를 처리합니다. 한자 읽기는 문맥에 따라 틀릴 수 있습니다.',
+    zh:'보통화(병음) 기준이며 성조는 표기하지 않습니다. 다음자(多音字)는 자동 판별이라 틀릴 수 있습니다.',
+    yue:'한자를 광동어(월병)로 읽어 한글로 옮깁니다. 구어체 한자·다음자는 틀릴 수 있고, 성조는 표기하지 않습니다.',
+    en:'CMU 발음 사전 기준(미국 발음)입니다. 사전에 없는 단어는 그대로 둡니다. 노래에서 늘이거나 줄여 부르는 발음은 반영되지 않습니다.',
+    ru:'철자 기준 규칙 변환입니다. 강세가 없어서 약화 모음(о→아 등)은 반영되지 않고 철자대로 적습니다.',
+    es:'철자 기준 규칙 변환입니다(중남미 발음 기준, c·z=ㅅ).',
+    pt:'브라질 발음 기준 규칙 변환입니다(di·ti는 지·치, 어말 o는 우, 어말 e는 이). 강세는 반영되지 않습니다.',
+    it:'철자 기준 규칙 변환입니다.',
+    fr:'발음 사전(IPA)을 거쳐 변환합니다. 연음(리에종)·노래할 때의 e 발음은 반영되지 않습니다.'
+  };
+  const DICT={en:['cmu','dict/cmu.json'],fr:['fr','dict/fr.json']};
+  const loaded={};
+  function loadJa(){
+    if(loaded.ja) return loaded.ja;
+    return loaded.ja=new Promise((res,rej)=>kuromoji.builder({dicPath:'dict/'}).build((e,t)=>{ if(e){loaded.ja=null;rej(e);} else {tk=t;res();} }));
+  }
+  function loadDict(lang){
+    const d=DICT[lang]; if(!d) return Promise.resolve();
+    if(loaded[lang]) return loaded[lang];
+    return loaded[lang]=fetch(d[1]).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j=>DokeumLangs.setData(d[0],j)).catch(e=>{loaded[lang]=null;throw e;});
+  }
+  function ensure(lang){ return lang==='ja' ? loadJa() : loadDict(lang); }
+  function need(lang){ return lang==='ja'||lang in DICT; }
+
+  try{const s=JSON.parse(localStorage.getItem('yomi.opts')||'{}');
+    if(s.lang&&sel.querySelector('option[value='+s.lang+']')) sel.value=s.lang;
+    for(const n of ['lay','lng']) if(s[n]){const e=document.querySelector('input[name='+n+'][value='+s[n]+']'); if(e) e.checked=true;}}catch(e){}
+  function saveOpts(){localStorage.setItem('yomi.opts',JSON.stringify({lang:sel.value,lay:val('lay'),lng:val('lng')}));}
+  async function sync(){
+    const lang=sel.value;
+    $('#longg').style.display = lang==='ja' ? '' : 'none';
+    $('#note').textContent=NOTES[lang]||''; saveOpts();
+    if(need(lang)){
+      go.disabled=true; st.textContent=(lang==='ja'?'일본어 사전을 불러오는 중… (처음 한 번만, 약 18MB)':'사전을 불러오는 중…');
+      try{ await ensure(lang); if(sel.value===lang){ st.textContent='준비됐습니다.'; } }
+      catch(e){ st.textContent='사전을 불러오지 못했습니다. 새로고침해 주세요.'; }
+      go.disabled=false;
+    } else { st.textContent='준비됐습니다.'; go.disabled=false; }
+  }
+  sel.addEventListener('change',async()=>{ await sync(); if(plain) run(); });
+  document.querySelectorAll('input[type=radio]').forEach(e=>e.addEventListener('change',()=>{saveOpts(); if(plain) run();}));
+  sync();
+
+  function run(){
+    const text=src.value.replace(/\r/g,''); if(!text.trim()){st.textContent='원문이 비어 있습니다.';return;}
+    const lang=sel.value, lay=val('lay'), lng=val('lng');
+    if(lang==='ja' && !tk){st.textContent='일본어 사전을 아직 불러오는 중입니다. 잠시 후 다시 눌러 주세요.';return;}
+    const lines=[], html=[];
+    for(const line of text.split('\n')){
+      if(!line.trim()){ lines.push(''); html.push(''); continue; }
+      let y;
+      if(lang==='ja') y=DokeumCore.japaneseLine(tk.tokenize(line), lng);
+      else if(lang==='zh') y=DokeumCore.chineseLine(pinyinPro.pinyin(line,{toneType:'none',type:'all',v:true}));
+      else if(lang==='yue') y=DokeumLangs.yueLine(ToJyutping.getJyutpingList(line));
+      else y=DokeumLangs.convertLine(lang,line);
+      if(lay==='only'){ lines.push(y); html.push(esc(y)); }
+      else { lines.push(line,y,''); html.push('<span class="o">'+esc(line)+'</span>',esc(y),''); }
+    }
+    plain=lines.join('\n').replace(/\n+$/,'')+'\n';
+    out.innerHTML=html.join('\n'); st.textContent='완료';
+  }
+  go.addEventListener('click',run);
+  document.addEventListener('keydown',e=>{ if(e.ctrlKey&&e.key==='Enter') run(); });
+  $('#copy').onclick=async()=>{ if(!plain) return; try{await navigator.clipboard.writeText(plain.trimEnd());st.textContent='결과를 복사했습니다.';}catch(e){st.textContent='복사하지 못했습니다. 직접 선택해서 복사해 주세요.';} };
+  $('#save').onclick=()=>{ if(!plain) return; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+plain],{type:'text/plain;charset=utf-8'})); a.download='독음.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); };
+  $('#open').onclick=()=>$('#file').click();
+  $('#file').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const buf=await f.arrayBuffer(); let t;
+    try{ t=new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(_){ try{t=new TextDecoder('euc-kr').decode(buf);}catch(__){t='';} }
+    src.value=t.replace(/^﻿/,''); e.target.value=''; };
+  $('#clr').onclick=()=>{src.value='';out.innerHTML='';plain='';st.textContent='';};
+})();
+
+</script>
+</body>
+</html>

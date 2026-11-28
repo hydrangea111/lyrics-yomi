@@ -1,0 +1,13 @@
+{
+  "name": "lyrics-yomi",
+  "version": "1.0.0",
+  "description": "외국어 노래 가사에 한글 독음을 다는 웹 도구",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "cmu-pronouncing-dictionary": "^3.0.0",
+    "kuromoji": "^0.1.2",
+    "pinyin-pro": "^3.29.5",
+    "to-jyutping": "^3.1.1"
+  }
+}
