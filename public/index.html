@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>가사 독음 달기</title>
-<meta name="description" content="일본어·중국어·광동어·영어·러시아어·스페인어·포르투갈어·이탈리아어·프랑스어 노래 가사에 한글 독음을 달아 주는 도구. 가사는 서버로 전송되지 않고 브라우저 안에서만 처리됩니다.">
+<meta name="description" content="일본어·중국어·광동어·영어·러시아어·스페인어·포르투갈어·이탈리아어·프랑스어·독일어 노래 가사에 한글 독음을 달아 주는 도구. 가사는 서버로 전송되지 않고 브라우저 안에서만 처리됩니다.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22%232563eb%22/%3E%3Cg fill=%22%23fff%22 transform=%22translate(32 32) scale(1.1) translate(-32.5 -30)%22%3E%3Cellipse cx=%2219.5%22 cy=%2246%22 rx=%2210%22 ry=%227.5%22 transform=%22rotate(-22 19.5 46)%22/%3E%3Cellipse cx=%2242.5%22 cy=%2240%22 rx=%2210%22 ry=%227.5%22 transform=%22rotate(-22 42.5 40)%22/%3E%3Crect x=%2226.5%22 y=%2215%22 width=%226%22 height=%2231%22/%3E%3Crect x=%2249.5%22 y=%229%22 width=%226%22 height=%2231%22/%3E%3Cpolygon points=%2226.5,13 55.5,6.5 55.5,17.5 26.5,24%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -98,6 +98,7 @@ button.main:disabled{opacity:.55;cursor:wait;box-shadow:none}
     <option value="pt">Português</option>
     <option value="it">Italiano</option>
     <option value="fr">Français</option>
+    <option value="de">Deutsch</option>
   </select>
   <div class="hero">
     <h1><img src="favicon.png" alt="">가사 독음 달기</h1>
@@ -161,11 +162,12 @@ button.main:disabled{opacity:.55;cursor:wait;box-shadow:none}
     en:'영어는 CMU 발음 사전 기준(미국 발음)입니다. 사전에 없는 단어는 그대로 둡니다. 노래에서 늘이거나 줄여 부르는 발음은 반영되지 않습니다.',
     ru:'러시아어는 강세 사전(Wiktionary)으로 모음 약화(о→아 등), 유성·무성 동화, 어말 무성화를 반영한 실제 발음 기준입니다. 사전에 없거나 강세가 둘로 갈리는 단어는 철자대로 적습니다.',
     es:'스페인어는 철자 기준 규칙 변환입니다(중남미 발음 기준, c·z=ㅅ).',
-    pt:'포르투갈어는 브라질 발음 기준 규칙 변환입니다(di·ti는 지·치, 어말 o는 우, 어말 e는 이, 비음은 뒤 자음에 맞춰 ㅁ·ㄴ·ㅇ). 강세는 반영되지 않습니다.',
+    pt:'포르투갈어는 브라질 발음 기준 규칙 변환이며, 영어 등 다른 언어 낱말과 다른 문자는 그대로 둡니다(di·ti는 지·치, 어말 o는 우, 어말 e는 이, 비음은 뒤 자음에 맞춰 ㅁ·ㄴ·ㅇ). 강세는 반영되지 않습니다.',
     it:'이탈리아어는 철자 기준 규칙 변환입니다.',
+    de:'독일어는 철자 기준 규칙 변환이며 실제 발음에 맞춥니다(어말 b·d·g 무성화, ch=ㅎ, sch·st·sp=슈, -e·-er·-en 약화, 모음 뒤 h 묵음). 강세 위치는 반영되지 않습니다.',
     fr:'프랑스어는 발음 사전(IPA)을 거쳐 변환합니다. 연음(리에종)·노래할 때의 e 발음은 반영되지 않습니다.'
   };
-  const DICT={en:['cmu','dict/cmu.json'],fr:['fr','dict/fr.json'],ru:['ruStress','dict/ruStress.json']};
+  const DICT={en:['cmu','dict/cmu.json'],fr:['fr','dict/fr.json'],ru:['ruStress','dict/ruStress.json'],pt:['cmu','dict/cmu.json']};
   const loaded={};
   function loadJa(){
     if(loaded.ja) return loaded.ja;

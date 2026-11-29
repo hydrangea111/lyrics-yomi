@@ -407,6 +407,107 @@
     return hangulize(tk);
   }
 
+  /* ---------------- 독일어 (규칙, 실제 발음 기준) ---------------- */
+  function deWord(word) {
+    let w = word.toLowerCase().replace(/ß/g, "ss").replace(/[’']/g, "");
+    if (!w) return "";
+    const VOW = "aeiouäöüy", isV = (c) => !!c && VOW.includes(c);
+    let body = w, suf = [];
+    const len = w.length;
+    if (len >= 4 && /[^aeiouäöüy]en$/.test(w)) { body = w.slice(0, -2); suf = [V("ㅓ"), C("ㄴ")]; }
+    else if (len >= 4 && /[^aeiouäöüy]er$/.test(w)) { body = w.slice(0, -2); suf = [V("ㅓ")]; }
+    else if (len >= 4 && /[^aeiouäöüy]el$/.test(w) && w !== "hotel") { body = w.slice(0, -2); suf = [V("ㅓ"), C("ㄹ", { coda: true })]; }
+    else if (len >= 3 && /[^aeiouäöüy]e$/.test(w)) { body = w.slice(0, -1); suf = [V("ㅓ")]; }
+    const tk = [], n = body.length, atEnd = (i) => i >= n - 1 && !suf.length;
+    const shush = (after) => { tk.push(C("ㅅ")); if (isV(after)) tk.push(G("y")); else tk.push(V("ㅠ")); };   // sch·st·sp: 슈
+    for (let i = 0; i < n; i++) {
+      const c = body[i], nx = body[i + 1], nx2 = body[i + 2];
+      const pv = body[i - 1] === "h" && isV(body[i - 2]) ? body[i - 2] : body[i - 1];
+      if (isV(c)) {
+        if (c === "a") {
+          if (nx === "i" || nx === "y") { tk.push(V("ㅏ"), V("ㅣ")); i++; }
+          else if (nx === "u") { tk.push(V("ㅏ"), V("ㅜ")); i++; }
+          else if (nx === "a") { tk.push(V("ㅏ")); i++; }
+          else tk.push(V("ㅏ"));
+        } else if (c === "ä") { if (nx === "u") { tk.push(V("ㅗ"), V("ㅣ")); i++; } else tk.push(V("ㅔ")); }
+        else if (c === "e") {
+          if (nx === "i" || nx === "y") { tk.push(V("ㅏ"), V("ㅣ")); i++; }
+          else if (nx === "u") { tk.push(V("ㅗ"), V("ㅣ")); i++; }
+          else if (nx === "e") { tk.push(V("ㅔ")); i++; }
+          else tk.push(V("ㅔ"));
+        } else if (c === "i") { if (nx === "e") { tk.push(V("ㅣ")); i++; } else tk.push(V("ㅣ")); }
+        else if (c === "o") { if (nx === "o") i++; tk.push(V("ㅗ")); }
+        else if (c === "u") tk.push(V("ㅜ"));
+        else if (c === "ö") tk.push(V("ㅚ"));
+        else if (c === "ü") tk.push(V("ㅟ"));
+        else if (c === "y") { if (i === 0 && isV(nx)) tk.push(G("y")); else tk.push(V("ㅟ")); }
+        continue;
+      }
+      if (nx === c && c !== "r" && "bdfgklmnpstz".includes(c)) continue;          // 겹자음은 하나로
+      switch (c) {
+        case "h": if (isV(pv)) break; tk.push(C("ㅎ")); break;                    // 모음 뒤 h는 묵음(장음)
+        case "b": tk.push(atEnd(i) || (nx === "s" || nx === "t") && i + 1 >= n - 1 ? C("ㅂ", { coda: true }) : C("ㅂ")); break;
+        case "d":
+          if (nx === "t") { tk.push(C("ㅌ")); i++; }
+          else tk.push(atEnd(i) ? C("ㅌ") : C("ㄷ"));
+          break;
+        case "g":
+          if (pv === "n") { break; }
+          if (nx === "i" && nx2 === undefined && !suf.length && isV(pv)) { tk.push(C("ㅎ"), V("ㅣ")); i++; break; }
+          tk.push(atEnd(i) ? C("ㄱ", { coda: true }) : C("ㄱ"));
+          break;
+        case "n":
+          if (nx === "g") { tk.push(C("ㅇ", { coda: true })); i++; }
+          else if (nx === "k") { tk.push(C("ㅇ", { coda: true })); }
+          else tk.push(C("ㄴ"));
+          break;
+        case "c":
+          if (nx === "h") {
+            if (nx2 === "s") { tk.push(C("ㄱ", { coda: true }), C("ㅅ")); i += 2; break; }
+            const velar = "aou".includes(pv || "-") || (pv === undefined && "aoulr".includes(nx2 || "-"));
+            if (pv === undefined) { tk.push(C(velar ? "ㅋ" : "ㅎ")); i++; break; }
+            tk.push(C("ㅎ"));
+            if (!isV(nx2) && !velar && !(i + 1 >= n - 1 && suf.length)) tk.push(V("ㅣ"));
+            i++; break;
+          }
+          if (nx === "k") { tk.push(atEnd(i + 1) ? C("ㄱ", { coda: true }) : C("ㅋ")); i++; break; }
+          tk.push("eiyäöü".includes(nx || "-") ? C("ㅊ") : C("ㅋ"));
+          break;
+        case "f": tk.push(C("ㅍ")); break;
+        case "j": tk.push(G("y")); break;
+        case "k": tk.push(C("ㅋ")); break;
+        case "l": tk.push(C("ㄹ", { l: true })); break;
+        case "m": tk.push(C("ㅁ")); break;
+        case "p": if (nx === "f" || nx === "h") { tk.push(C("ㅍ")); i++; } else tk.push(atEnd(i) ? C("ㅂ", { coda: true }) : C("ㅍ")); break;
+        case "q": tk.push(C("ㅋ")); if (nx === "u") { tk.push(C("ㅂ")); i++; } break;
+        case "r":
+          if (isV(nx) || i === 0) tk.push(C("ㄹ"));
+          else if (isV(pv) && pv !== "a") tk.push(V("ㅓ"));
+          else tk.push(C("ㄹ"));
+          break;
+        case "s":
+          if (nx === "c" && nx2 === "h") { shush(body[i + 3]); i += 2; break; }
+          if (i === 0 && (nx === "t" || nx === "p")) { shush(nx); break; }
+          if (nx === "s") { tk.push(C("ㅅ")); i++; break; }
+          tk.push(isV(nx) && (i === 0 || isV(pv)) ? C("ㅈ") : C("ㅅ"));
+          break;
+        case "t":
+          if (nx === "s" && nx2 === "c" && body[i + 3] === "h") { tk.push(C("ㅊ")); if (i + 3 >= n - 1) tk.push(V("ㅣ")); i += 3; break; }
+          if (nx === "z") { tk.push(C("ㅊ")); i++; break; }
+          if (nx === "h") { tk.push(C("ㅌ")); i++; break; }
+          if (nx === "i" && nx2 === "o" && body[i + 3] === "n" && i > 0) { tk.push(C("ㅊ"), V("ㅣ"), V("ㅗ"), C("ㄴ")); i += 3; break; }
+          tk.push(C("ㅌ")); break;
+        case "v": tk.push(C("ㅍ")); break;
+        case "w": tk.push(C("ㅂ")); break;
+        case "x": tk.push(C("ㄱ", { coda: true }), C("ㅅ")); break;
+        case "z": tk.push(C("ㅊ")); break;
+        default: break;
+      }
+    }
+    suf.forEach((t) => tk.push(t));
+    return hangulize(tk);
+  }
+
   /* ---------------- 광동어 (to-jyutping 월병 → 한글) ---------------- */
   const YUE_INIT = { b: "ㅂ", p: "ㅍ", m: "ㅁ", f: "ㅍ", d: "ㄷ", t: "ㅌ", n: "ㄴ", l: "ㄹ", g: "ㄱ", k: "ㅋ", ng: "ㅇ",
     h: "ㅎ", gw: "ㄱ", kw: "ㅋ", z: "ㅈ", c: "ㅊ", s: "ㅅ" };
@@ -482,6 +583,41 @@
     return false;
   }
 
+
+  /* 포르투갈어 줄 안의 영어는 그대로 두고, 다른 문자도 그대로 둔다 (줄 단위로 영어/포르투갈어 판별) */
+  const PT_COMMON = new Set(("tchau obrigado obrigada oi olá beija beijo a o e é de da do das dos em no na nos nas um uma uns umas que se eu tu ele ela nós vós eles elas me te lhe lhes " +
+    "meu minha meus minhas teu tua seu sua nosso nossa mais mas por para com sem já não sim bem mal sol mar sal luz paz dor vez dia vida amor casa " +
+    "céu terra mundo sonho tempo noite coração beijo as os ao aos à às pra pro tá né vc tô cê aqui ali lá cá só também ainda sempre nunca muito " +
+    "pouco nada tudo todo toda todos todas quando onde como porque quem qual quais meio mesmo mesma outra outro nem ou ser ter estar ir vir ver " +
+    "dar fazer dizer poder querer saber ficar falar amar viver morrer olhar chorar sorrir cantar dançar vem vai vou vamos foi era são está estou " +
+    "estão sou somos tem têm tenho temos pode posso quer quero sei sabe diz disse fala fez faz entre até sob sobre contra desde após depois antes " +
+    "agora hoje ontem amanhã gente homem mulher menina menino filho filha mãe pai irmão amigo amiga rua cidade mão olho olhos boca rosto cabelo " +
+    "fogo água ar chão chuva vento flor flores lua estrela estrelas mar rio praia verão inverno ano mês hora vida morte alma fé deus verdade " +
+    "mentira saudade felicidade tristeza alegria dança samba festa música canção voz som silêncio luz sombra escuro claro azul verde vermelho " +
+    "branco preto amarelo grande pequeno novo velho bom boa mau má lindo linda feliz triste forte fraco doce").split(" "));
+  function ptKind(w) {
+    const lw = w.toLowerCase().replace(/[’']/g, "");
+    if (/[^a-zà-úãõâêôçü]/.test(lw)) return "other";                       // 다른 문자·비포르투갈어 글자는 그대로
+    if (PT_COMMON.has(lw) || /[ãõçáéíóúâêôà]/.test(lw) ||
+      /(ção|ções|ão|ões|mente|dade|inho|inha|ável|ível|ando|endo|indo|eiro|eira|oso|osa|agem|ência|ância|ismo|ista)$/.test(lw)) return "pt";
+    if (foreignPt(w)) return "en";
+    return data.cmu && data.cmu[lw] ? "cmu" : "no";
+  }
+  function ptLine(line) {
+    const words = line.match(WORD_RE) || [];
+    const kinds = words.map(ptKind);
+    const cnt = (k) => kinds.filter((x) => x === k).length;
+    const nEn = cnt("en"), nPt = cnt("pt"), nCmu = cnt("cmu"), nNo = cnt("no");
+    const englishLine = (nEn > 0 && nEn > nPt) || (nPt === 0 && nCmu > 0 && nNo === 0);
+    let idx = 0;
+    return line.replace(WORD_RE, (w) => {
+      const k = kinds[idx++];
+      if (k === "other" || k === "en") return w;
+      if (k === "pt") return ptWord(w);
+      return englishLine ? w : ptWord(w);
+    });
+  }
+
   const EN_FIX = { hello: "HH EH L OW", hallo: "HH EH L OW" };
   function convertLine(lang, line) {
     switch (lang) {
@@ -503,7 +639,8 @@
         }
         return null;
       });
-      case "pt": return mapWords(line, (w) => (/\p{L}/u.test(w) && !foreignPt(w) ? ptWord(w) : null));
+      case "pt": return ptLine(line);
+      case "de": return mapWords(line, (w) => (/^[a-zäöüßA-ZÄÖÜ'’]+$/.test(w) ? deWord(w) : null));
       case "es": return mapWords(line, (w) => (/[a-zñáéíóúü]/i.test(w) ? esWord(w) : null));
       case "it": return mapWords(line, (w) => (/[a-zàèéìòù]/i.test(w) ? itWord(w) : null));
       case "ru": return line.replace(WORD_RE, (w, off) => {
