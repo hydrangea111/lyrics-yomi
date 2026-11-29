@@ -70,6 +70,10 @@ html[data-theme=dark] button.main{color:#0b1220}
 button.main:hover{background:var(--ac-d)}
 button.main:disabled{opacity:.55;cursor:wait;box-shadow:none}
 #st{font-size:13px;color:var(--mut)}
+.udic{margin:0 0 14px;background:var(--soft2);border:1px solid var(--bd);border-radius:14px;padding:10px 16px;font-size:13px;color:var(--tx)}
+.udic summary{cursor:pointer;font-weight:600}.udic summary span{color:var(--mut);font-weight:400;font-size:12px}
+.udic p{margin:8px 0;color:var(--mut);font-size:12.5px}.udic code{background:var(--soft);padding:1px 5px;border-radius:5px}
+.udic textarea{width:100%;min-height:76px;border:1px solid var(--bd);border-radius:10px;background:var(--bg,#fff);color:var(--tx);font:13px/1.5 ui-monospace,Consolas,monospace;padding:8px 10px;resize:vertical}
 .info{margin-top:26px;background:var(--soft2);border:1px solid var(--bd);border-radius:14px;padding:14px 18px;font-size:12.5px;color:var(--mut)}
 .info b{color:var(--tx);font-size:13px}
 .info p{margin:6px 0 0;color:var(--tx)}
@@ -116,6 +120,11 @@ button.main:disabled{opacity:.55;cursor:wait;box-shadow:none}
       </div>
     </div>
   </div>
+  <details class="udic" id="udicw">
+    <summary>일본어 읽기 직접 정하기 <span id="udn"></span></summary>
+    <p>한 줄에 하나씩 <code>한자=읽기</code> 형태로 적으면 그 낱말은 항상 그 읽기로 변환합니다. 예: <code>薄紅=うすべに</code> (읽기는 히라가나·가타카나)</p>
+    <textarea id="udic" spellcheck="false" placeholder="薄紅=うすべに&#10;粉雪=こなゆき"></textarea>
+  </details>
   <div class="panes">
     <section class="pane">
       <div class="ph"><h2>원문 가사</h2><div class="acts"><button class="lnk" id="open">파일 불러오기</button><button class="lnk" id="clr">비우기</button></div></div>

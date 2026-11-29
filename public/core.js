@@ -83,25 +83,33 @@
   /* 사전(IPADIC)이 잘못 읽거나 나누는 낱말: 이어 붙인 표기 → 읽기 */
   const JA_COMPOUND = {
     "薄紅": "ウスクレナイ", "花景色": "ハナゲシキ", "頬杖": "ホオヅエ", "頬づえ": "ホオヅエ", "頬ずえ": "ホオヅエ",
-    "紅": "クレナイ", "二人": "フタリ", "微笑み": "ホホエミ", "微笑": "ホホエミ", "一人": "ヒトリ",
+    "紅": "クレナイ", "二人": "フタリ", "微笑み": "ホホエミ", "微笑": "ホホエミ", "一人": "ヒトリ", "粉雪": "コナユキ",
   };
+  let userDict = {};                                  // 사용자 사전(표기→읽기), 화면에서 설정
+  const setUserDict = (d) => { userDict = d || {}; };
   const NONINDEP = (t) => (t.pos === "動詞" || t.pos === "形容詞") && (t.pos_detail_1 || "") === "非自立";
 
+  const kataOf = (s) => s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
   function mergeJa(tokens) {
     const out = [];
     for (let i = 0; i < tokens.length;) {
       let hit = null;
       for (let n = Math.min(4, tokens.length - i); n >= 1 && !hit; n--) {
         const s = tokens.slice(i, i + n).map((t) => t.surface_form).join("");
-        if (JA_COMPOUND[s] && (n > 1 || tokens[i].reading !== JA_COMPOUND[s])) hit = { n, s };
+        const rd = userDict[s] || JA_COMPOUND[s];
+        if (rd && (n > 1 || tokens[i].reading !== rd)) hit = { n, s };
       }
       if (hit) {
         const first = tokens[i];
-        const r = JA_COMPOUND[hit.s];
+        const r = kataOf(userDict[hit.s] || JA_COMPOUND[hit.s]);
         out.push({ surface_form: hit.s, reading: r, pronunciation: r, pos: "名詞", pos_detail_1: "一般" });
         i += hit.n; void first; continue;
       }
       const t = tokens[i], prev = out[out.length - 1];
+      if (t.surface_form === "人気" && tokens[i + 1] && /^[のがは]$/.test(tokens[i + 1].surface_form) &&
+        tokens[i + 2] && /^な/.test(tokens[i + 2].surface_form)) {          // 人気のない: 인기척(ひとけ)
+        out.push(Object.assign({}, t, { reading: "ヒトケ", pronunciation: "ヒトケ" })); i++; continue;
+      }
       if (t.surface_form === "側" && (!prev || prev.pos === "助詞" || prev.pos === "記号")) {
         out.push(Object.assign({}, t, { reading: "ソバ", pronunciation: "ソバ" })); i++; continue;
       }
@@ -198,7 +206,7 @@
     }).join("");
   }
 
-  const api = { sanitize, kanaToHangul, japaneseLine, pinyinToHangul, chineseLine };
+  const api = { setUserDict, sanitize, kanaToHangul, japaneseLine, pinyinToHangul, chineseLine };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DokeumCore = api;
 })(typeof self !== "undefined" ? self : this);

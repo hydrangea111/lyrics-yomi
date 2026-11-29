@@ -254,7 +254,10 @@
           else if (isV(pv) && isV(nx)) tk.push(C("ㅈ"));
           else tk.push(C("ㅅ"));
           break;
-        case "x": tk.push(C("ㅅ")); tk.push(G("y")); break;
+        case "x":
+          if (i === 1 && pv === "e" && isV(nx)) tk.push(C("ㅈ"));            // ex+모음(exame·exato)은 z 소리
+          else { tk.push(C("ㅅ")); tk.push(G("y")); }
+          break;
         case "z": tk.push(C(nx ? "ㅈ" : "ㅅ")); break;
         case "j": tk.push(C("ㅈ")); break;
         case "h": break;
@@ -383,7 +386,7 @@
         const afterVowelOrStart = !prev || RU_V[prev] || RU_IOT[prev] || prev === "ь" || prev === "ъ" || prev === "й";
         if ((ch === "е" || ch === "я") && !stressed && (ch === "е" || pre)) {   // 강세 없는 е·(강세 앞) я → 이
           if (afterVowelOrStart) tk.push(G("y"));
-          tk.push(V("жшц".includes(prev || "-") ? "ㅡ" : "ㅣ")); continue;
+          tk.push(V("ц" === prev ? "ㅡ" : "ㅣ")); continue;
         }
         if (ch === "е" && !afterVowelOrStart) tk.push(V("ㅔ"));
         else { if (!"шщ".includes(prev || "-")) tk.push(G("y")); tk.push(V(RU_IOT[ch])); }
@@ -454,7 +457,7 @@
         case "g":
           if (pv === "n") { break; }
           if (nx === "i" && nx2 === undefined && !suf.length && isV(pv)) { tk.push(C("ㅎ"), V("ㅣ")); i++; break; }
-          tk.push(atEnd(i) ? C("ㄱ", { coda: true }) : C("ㄱ"));
+          tk.push(atEnd(i) ? (isV(pv) ? C("ㄱ", { coda: true }) : C("ㅋ")) : C("ㄱ"));
           break;
         case "n":
           if (nx === "g") { tk.push(C("ㅇ", { coda: true })); i++; }
@@ -482,8 +485,8 @@
         case "q": tk.push(C("ㅋ")); if (nx === "u") { tk.push(C("ㅂ")); i++; } break;
         case "r":
           if (isV(nx) || i === 0) tk.push(C("ㄹ"));
-          else if (isV(pv) && pv !== "a") tk.push(V("ㅓ"));
-          else tk.push(C("ㄹ"));
+          else if (isV(pv) && pv !== "a" && nx === undefined) tk.push(V("ㅓ"));   // 어말 r은 어, 자음 앞은 르(Berg 베르크)
+          else tk.push(C("ㄹ", { nocoda: true }));
           break;
         case "s":
           if (nx === "c" && nx2 === "h") { shush(body[i + 3]); i += 2; break; }
@@ -654,6 +657,28 @@
     if (enLike(lw) || /[kwxyj]/.test(lw)) return "en";
     return cmuKind(lw);
   }
+  function ruLine(line) {
+    const raw = line.replace(WORD_RE, (w, off) => {
+        if (!/[Ѐ-ӿ]/.test(w)) return w;
+        const lw = w.toLowerCase();
+        if (lw === "ль") return "";
+        if (lw === "в" || lw === "к" || lw === "с") {           // 한 글자 전치사: 뒤 낱말 첫소리에 맞춰 유성/무성
+          const m = /^\s+([а-яёА-ЯЁ])/.exec(line.slice(off + w.length));
+          const nx = m ? m[1].toLowerCase() : "";
+          const vl = "пфктшсчщхц".includes(nx);
+          const vd = "бгджз".includes(nx) || (lw === "с" && nx === "в" ? false : false);
+          const base = { "в": ["ㅂ", "ㅍ"], "к": ["ㄱ", "ㅋ"], "с": ["ㅈ", "ㅅ"] }[lw];
+          return syl(vl || !m ? base[1] : (lw === "в" ? base[0] : vd ? base[0] : base[1]), "ㅡ");
+        }
+        return ruWord(w);
+      });
+    // 'ль'는 앞 낱말에 붙는 불변화사(не потому ль → 파타물): 앞 음절에 ㄹ 받침
+    return raw.replace(/([가-힣])\s+/g, (m, ch) => {
+      const c = ch.charCodeAt(0) - 0xAC00;
+      return c % 28 === 0 ? String.fromCharCode(0xAC00 + c + JONG.indexOf("ㄹ")) : ch + "르";
+    }).replace(//g, "르");
+  }
+
   function ptLine(line) { return mixedLine(line, ptKind, ptWord); }
 
   const EN_FIX = { hello: "HH EH L OW", hallo: "HH EH L OW" };
@@ -681,19 +706,8 @@
       case "de": return mapWords(line, (w) => (/^[a-zäöüßA-ZÄÖÜ'’]+$/.test(w) ? deWord(w) : null));
       case "es": return mixedLine(line, esKind, esWord);
       case "it": return mixedLine(line, itKind, itWord);
-      case "ru": return line.replace(WORD_RE, (w, off) => {
-        if (!/[Ѐ-ӿ]/.test(w)) return w;
-        const lw = w.toLowerCase();
-        if (lw === "в" || lw === "к" || lw === "с") {           // 한 글자 전치사: 뒤 낱말 첫소리에 맞춰 유성/무성
-          const m = /^\s+([а-яёА-ЯЁ])/.exec(line.slice(off + w.length));
-          const nx = m ? m[1].toLowerCase() : "";
-          const vl = "пфктшсчщхц".includes(nx);
-          const vd = "бгджз".includes(nx) || (lw === "с" && nx === "в" ? false : false);
-          const base = { "в": ["ㅂ", "ㅍ"], "к": ["ㄱ", "ㅋ"], "с": ["ㅈ", "ㅅ"] }[lw];
-          return syl(vl || !m ? base[1] : (lw === "в" ? base[0] : vd ? base[0] : base[1]), "ㅡ");
-        }
-        return ruWord(w);
-      });
+      case "ru": return ruLine(line);
+
       default: return line;
     }
   }

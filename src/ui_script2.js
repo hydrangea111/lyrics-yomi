@@ -55,6 +55,7 @@
     const lang=sel.value;
     markTab();
     $('#longg').style.display = lang==='ja' ? '' : 'none';
+    $('#udicw').style.display = lang==='ja' ? '' : 'none';
     $('#note').textContent=NOTES[lang]||''; saveOpts();
     if(need(lang)){
       go.disabled=true; st.textContent=(lang==='ja'?'일본어 사전을 불러오는 중… (처음 한 번만, 약 18MB)':'사전을 불러오는 중…');
@@ -67,6 +68,17 @@
   document.querySelectorAll('input[type=radio]').forEach(e=>e.addEventListener('change',()=>{saveOpts(); run(true);}));
   sync();
 
+  // 일본어 사용자 사전: 한자=읽기, 브라우저에만 저장
+  const udic=$('#udic');
+  function applyUdic(){
+    const d={}; let n=0;
+    for(const l of udic.value.split(String.fromCharCode(10))){ const m=/^\s*([^=\s][^=]*?)\s*=\s*(\S+)\s*$/.exec(l); if(m){ d[m[1]]=m[2]; n++; } }
+    DokeumCore.setUserDict(d); $('#udn').textContent=n?'('+n+'개 적용 중)':'';
+    try{localStorage.setItem('yomi.udic',udic.value);}catch(e){}
+  }
+  try{udic.value=localStorage.getItem('yomi.udic')||'';}catch(e){}
+  applyUdic(); if(udic.value.trim()) $('#udicw').open=true;
+  udic.addEventListener('input',()=>{ applyUdic(); run(true); });
   function run(quiet){
     const text=DokeumCore.sanitize(src.value).replace(/\r/g,'');
     if(!text.trim()){ plain=''; out.innerHTML=''; if(!quiet) toast('원문이 비어 있습니다.'); return; }
