@@ -54,9 +54,12 @@
       const c = s[i], two = s.slice(i, i + 2);
       if (KANA2[two]) { out += KANA2[two]; i += 2; }
       else if (KANA1[c]) { out += KANA1[c]; i += 1; }
-      else if (c === "っ") { out = addJong(out, "ㅅ")[0]; i += 1; }
-      else if (c === "ん") {
-        const r = addJong(out, "ㄴ"); out = r[0];
+      else if (c === "っ") {                                   // 촉음은 뒤 자음 따라: きっぷ 킵푸, ばっか 박카
+        const nx = s[i + 1] || "";
+        out = addJong(out, (nx && "かきくけこがぎぐげご".includes(nx)) ? "ㄱ" : (nx && "ぱぴぷぺぽばびぶべぼ".includes(nx)) ? "ㅂ" : "ㅅ")[0]; i += 1;
+      } else if (c === "ん") {                                 // ん도 뒤 소리 따라: さんぽ 삼포, ぎんこう 깅코
+        const nx = s[i + 1] || "";
+        const r = addJong(out, (nx && "まみむめもばびぶべぼぱぴぷぺぽ".includes(nx)) ? "ㅁ" : (nx && "かきくけこがぎぐげご".includes(nx)) ? "ㅇ" : "ㄴ"); out = r[0];
         if (!r[1]) out += "응";
         i += 1;
       } else if (c === "ー" || c === "ｰ") {
@@ -110,10 +113,22 @@
     return out;
   }
 
+  /* 실제 발음의 장음: おう→오오, えい→에에 (동사 어미 う·카타카나 외래어는 제외) */
+  function lengthen(src, t, prev) {
+    if (/^[ァ-ヶー]+$/.test(t.surface_form) && t.pos !== "助動詞") return src;
+    if (t.pos === "助動詞" && t.surface_form === "う") {                 // 行こう·食べよう의 う
+      const lastCh = prev ? (prev.reading && prev.reading !== "*" ? prev.reading : prev.surface_form).slice(-1) : "";
+      return /[オコソトノホモヨロゴゾドボポョ]/.test(lastCh) ? "オ" : src;
+    }
+    if (t.pos === "動詞" || t.pos === "形容詞") return src;
+    return src.replace(/([オコソトノホモヨロヲゴゾドボポョ])ウ/g, "$1ー").replace(/([エケセテネヘメレゲゼデベペ])イ/g, "$1ー");
+  }
+
   function japaneseLine(tokens, longMode) {
     let out = "";
     tokens = mergeJa(tokens);
-    for (const t of tokens) {
+    for (let idx = 0; idx < tokens.length; idx++) {
+      const t = tokens[idx];
       const surf = t.surface_form;
       if (!surf.trim()) { out += surf; continue; }
       const pos = t.pos, pos2 = t.pos_detail_1 || "";
@@ -127,6 +142,7 @@
       else if (longMode === "keep" && pos !== "助詞" && reading && pron &&
         reading.endsWith("ハ") && pron.endsWith("ワ")) src = src.slice(0, -1) + "ワ"; // こんにちは
       if (JA_FIX[surf]) src = JA_FIX[surf];
+      if (longMode === "repeat" && pos !== "助詞") src = lengthen(src, t, tokens[idx - 1]);
       const piece = kanaToHangul(src, longMode);
       const attached = ATTACH_POS.includes(pos) || pos2.includes("接尾") || NONINDEP(t) || !out;
       if (!attached && !/[ 「『(（]$/.test(out)) out += " ";
