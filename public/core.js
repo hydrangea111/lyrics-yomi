@@ -73,8 +73,46 @@
   const JA_FIX = { "私": "ワタシ" };
   const ATTACH_POS = ["助詞", "助動詞", "記号"];
 
+  /* 보이지 않는 문자(ZWSP·BOM·방향 제어·소프트 하이픈 등) 제거, NBSP는 공백으로 */
+  const INVISIBLE = /[­͏؜᠎​-‏‪-‮⁠-⁤⁦-⁯﻿￹-￻]/g;
+  const sanitize = (s) => String(s).replace(INVISIBLE, "").replace(/[   ]/g, " ");
+
+  /* 사전(IPADIC)이 잘못 읽거나 나누는 낱말: 이어 붙인 표기 → 읽기 */
+  const JA_COMPOUND = {
+    "薄紅": "ウスクレナイ", "花景色": "ハナゲシキ", "頬杖": "ホオヅエ", "頬づえ": "ホオヅエ", "頬ずえ": "ホオヅエ",
+    "紅": "クレナイ", "二人": "フタリ", "微笑み": "ホホエミ", "微笑": "ホホエミ", "一人": "ヒトリ",
+  };
+  const NONINDEP = (t) => (t.pos === "動詞" || t.pos === "形容詞") && (t.pos_detail_1 || "") === "非自立";
+
+  function mergeJa(tokens) {
+    const out = [];
+    for (let i = 0; i < tokens.length;) {
+      let hit = null;
+      for (let n = Math.min(4, tokens.length - i); n >= 1 && !hit; n--) {
+        const s = tokens.slice(i, i + n).map((t) => t.surface_form).join("");
+        if (JA_COMPOUND[s] && (n > 1 || tokens[i].reading !== JA_COMPOUND[s])) hit = { n, s };
+      }
+      if (hit) {
+        const first = tokens[i];
+        const r = JA_COMPOUND[hit.s];
+        out.push({ surface_form: hit.s, reading: r, pronunciation: r, pos: "名詞", pos_detail_1: "一般" });
+        i += hit.n; void first; continue;
+      }
+      const t = tokens[i], prev = out[out.length - 1];
+      if (t.surface_form === "側" && (!prev || prev.pos === "助詞" || prev.pos === "記号")) {
+        out.push(Object.assign({}, t, { reading: "ソバ", pronunciation: "ソバ" })); i++; continue;
+      }
+      if (t.pos === "名詞" && t.pos_detail_1 === "固有名詞" && t.surface_form === "薄") {
+        out.push(Object.assign({}, t, { reading: "ウス", pronunciation: "ウス" })); i++; continue;
+      }
+      out.push(t); i++;
+    }
+    return out;
+  }
+
   function japaneseLine(tokens, longMode) {
     let out = "";
+    tokens = mergeJa(tokens);
     for (const t of tokens) {
       const surf = t.surface_form;
       if (!surf.trim()) { out += surf; continue; }
@@ -90,7 +128,7 @@
         reading.endsWith("ハ") && pron.endsWith("ワ")) src = src.slice(0, -1) + "ワ"; // こんにちは
       if (JA_FIX[surf]) src = JA_FIX[surf];
       const piece = kanaToHangul(src, longMode);
-      const attached = ATTACH_POS.includes(pos) || pos2.includes("接尾") || !out;
+      const attached = ATTACH_POS.includes(pos) || pos2.includes("接尾") || NONINDEP(t) || !out;
       if (!attached && !/[ 「『(（]$/.test(out)) out += " ";
       out += piece;
     }
@@ -141,7 +179,7 @@
     }).join("");
   }
 
-  const api = { kanaToHangul, japaneseLine, pinyinToHangul, chineseLine };
+  const api = { sanitize, kanaToHangul, japaneseLine, pinyinToHangul, chineseLine };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DokeumCore = api;
 })(typeof self !== "undefined" ? self : this);

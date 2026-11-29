@@ -211,6 +211,8 @@ def chinese_line(line):
 # ---------------------------------------------------------------- 공통
 def convert(text, lang="ja", layout="below", long_mode="keep"):
     """layout: below(원문 아래 독음) | only(독음만)"""
+    import re as _re
+    text = _re.sub('[­͏؜᠎​-‏‪-‮⁠-⁤⁦-⁯﻿]', '', text)
     result = []
     for line in text.splitlines():
         if not line.strip():

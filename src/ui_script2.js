@@ -60,7 +60,7 @@
   sync();
 
   function run(quiet){
-    const text=src.value.replace(/\r/g,'');
+    const text=DokeumCore.sanitize(src.value).replace(/\r/g,'');
     if(!text.trim()){ plain=''; out.innerHTML=''; if(!quiet) toast('원문이 비어 있습니다.'); return; }
     const lang=sel.value, lay=val('lay'), lng=val('lng');
     if(lang==='ja' && !tk){ if(!quiet) toast('일본어 사전을 아직 불러오는 중입니다.'); return; }

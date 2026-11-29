@@ -40,6 +40,7 @@
       if (t.v) { out.push(syl("ㅇ", t.v)); continue; }
       let c = t.c;
       if (t.coda && open() && JONG.includes(c)) { addCoda(c); continue; }
+      if (t.l && n && n.v && i > 0 && tk[i - 1].v && open()) addCoda("ㄹ");   // 모음 사이 l → ㄹㄹ (hello→헬로)
       if (n && n.v) {
         let v = n.v;
         if ("ㅈㅊㅉ".includes(c)) v = NO_GLIDE[v] || v;
@@ -392,11 +393,12 @@
     return line.replace(WORD_RE, (w) => { const r = fn(w); return r == null ? w : r; });
   }
 
+  const EN_FIX = { hello: "HH EH L OW", hallo: "HH EH L OW" };
   function convertLine(lang, line) {
     switch (lang) {
       case "en": return mapWords(line, (w) => {
         const key = w.toLowerCase().replace(/’/g, "'").replace(/^'+|'+$/g, "");
-        const p = data.cmu[key] || data.cmu[key.replace(/'/g, "")];
+        const p = (EN_FIX[key] && EN_FIX[key]) || data.cmu[key] || data.cmu[key.replace(/'/g, "")];
         if (p) return enWord(p);
         const m = /^(.+)'s$/.exec(key);
         if (m && data.cmu[m[1]]) return enWord(data.cmu[m[1]]) + "스";
