@@ -208,7 +208,7 @@ button.main:disabled{opacity:.55;cursor:wait;box-shadow:none}
     if(need(lang)){
       go.disabled=true; st.textContent=(lang==='ja'?'일본어 사전을 불러오는 중… (처음 한 번만, 약 18MB)':'사전을 불러오는 중…');
       try{ await ensure(lang); if(sel.value===lang) st.textContent=''; }
-      catch(e){ st.textContent='사전을 불러오지 못했습니다. 새로고침해 주세요.'; }
+      catch(e){ st.textContent='사전을 불러오지 못했습니다 ('+((e&&e.message)||e)+'). 새로고침해 주세요.'; }
       go.disabled=false;
     } else { st.textContent=''; go.disabled=false; }
   }

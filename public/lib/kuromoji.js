@@ -8114,24 +8114,36 @@ BrowserDictionaryLoader.prototype = Object.create(DictionaryLoader.prototype);
  * @param {BrowserDictionaryLoader~onLoad} callback Callback function
  */
 BrowserDictionaryLoader.prototype.loadArrayBuffer = function (url, callback) {
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", url, true);
-    xhr.responseType = "arraybuffer";
-    xhr.onload = function () {
-        if (this.status > 0 && this.status !== 200) {
-            callback(xhr.statusText, null);
-            return;
+    // 모바일 대응 패치: fetch + 네이티브 압축 해제(DecompressionStream), 실패 시 zlibjs로 대체, 3회 재시도,
+    // 통신사·프록시가 이미 압축을 풀어 보낸 경우(gzip 시그니처 없음)도 그대로 사용
+    var tries = 0;
+    function legacy(buf) {
+        var gz = new zlib.Zlib.Gunzip(new Uint8Array(buf));
+        var out = gz.decompress();
+        return out.byteOffset === 0 && out.byteLength === out.buffer.byteLength ? out.buffer : out.slice().buffer;
+    }
+    function unzip(buf) {
+        var u8 = new Uint8Array(buf);
+        if (u8.length < 2 || u8[0] !== 0x1f || u8[1] !== 0x8b) return Promise.resolve(buf);
+        if (typeof DecompressionStream === "function" && typeof Response === "function") {
+            return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
+                .catch(function () { return legacy(buf); });
         }
-        var arraybuffer = this.response;
-
-        var gz = new zlib.Zlib.Gunzip(new Uint8Array(arraybuffer));
-        var typed_array = gz.decompress();
-        callback(null, typed_array.buffer);
-    };
-    xhr.onerror = function (err) {
-        callback(err, null);
-    };
-    xhr.send();
+        return Promise.resolve(legacy(buf));
+    }
+    function attempt() {
+        tries++;
+        fetch(url).then(function (r) {
+            if (!r.ok) throw new Error(r.status + " " + url);
+            return r.arrayBuffer();
+        }).then(unzip).then(function (ab) {
+            callback(null, ab);
+        }).catch(function (e) {
+            if (tries < 3) setTimeout(attempt, 700 * tries);
+            else callback(e && e.message ? e : new Error(String(e)), null);
+        });
+    }
+    attempt();
 };
 
 /**
