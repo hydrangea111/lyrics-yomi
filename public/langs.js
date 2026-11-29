@@ -40,6 +40,7 @@
       if (t.v) { out.push(syl("ㅇ", t.v)); continue; }
       let c = t.c;
       if (t.coda && open() && JONG.includes(c)) { addCoda(c); continue; }
+      if (c === "ㄹ" && !t.l && n && n.l && tk[i + 2] && tk[i + 2].v && open()) { addCoda("ㄹ"); continue; }   // rl → ㄹㄹ (Carlos 칼로스)
       if (t.coda && c === "ㄹ" && n && n.l) continue;   // 어두 gli·lh: 앞에 받침으로 붙일 음절이 없으면 생략
       if (t.l && n && n.v && i > 0 && tk[i - 1].v && open()) addCoda("ㄹ");   // 모음 사이 l → ㄹㄹ (hello→헬로)
       if (n && n.v) {
