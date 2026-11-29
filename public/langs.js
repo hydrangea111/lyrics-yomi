@@ -317,14 +317,14 @@
   /* ---------------- 러시아어 (강세 사전 + 실제 발음 규칙) ---------------- */
   const RU_C = { "б": "ㅂ", "в": "ㅂ", "г": "ㄱ", "д": "ㄷ", "ж": "ㅈ", "з": "ㅈ", "к": "ㅋ", "м": "ㅁ", "н": "ㄴ",
     "п": "ㅍ", "р": "ㄹ", "с": "ㅅ", "т": "ㅌ", "ф": "ㅍ", "х": "ㅎ", "ц": "ㅉ", "ч": "ㅊ" };
-  const RU_V = { "а": "ㅏ", "о": "ㅗ", "у": "ㅜ", "ы": "ㅡ", "э": "ㅔ", "и": "ㅣ" };
+  const RU_V = { "а": "ㅏ", "о": "ㅗ", "у": "ㅜ", "ы": "ㅢ", "э": "ㅔ", "и": "ㅣ" };
   const RU_IOT = { "я": "ㅏ", "ю": "ㅜ", "ё": "ㅗ", "е": "ㅔ" };
   const RU_VOWELS = "аеёиоуыэюя";
   const RU_DEVOICE = { "б": "п", "в": "ф", "г": "к", "д": "т", "ж": "ш", "з": "с" };
   const RU_VOICE = { "п": "б", "ф": "в", "к": "г", "т": "д", "ш": "ж", "с": "з" };
   const RU_VLESS = "пфктшсчщхц", RU_VCD = "бгджз";
   const RU_CLITIC = { "не": "니", "по": "파", "ни": "니" };
-  const RU_STOP_CODA = { "к": "ㄱ", "п": "ㅂ", "т": "ㅅ" };
+  const RU_STOP_CODA = { "к": "ㄱ", "п": "ㅂ" };
 
   function ruWord(word) {
     let w = word.toLowerCase();
@@ -399,7 +399,7 @@
       if (ch === "л") { tk.push(C("ㄹ", { l: true })); continue; }
       if (ch === "ш" || ch === "щ") { tk.push(C("ㅅ")); tk.push(G("y")); continue; }
       if (RU_STOP_CODA[ch] && tk.length && tk[tk.length - 1].v &&
-        (i === arr.length - 1 || "кптчцсшщхф".includes(arr[i + 1]))) {
+        (i === arr.length - 1 || "кптчцсшщхф".includes(arr[i + 1]) && ch !== "т")) {
         tk.push(C(RU_STOP_CODA[ch], { coda: true })); continue;                   // 어말 무성 파열음은 받침(드룩·흘렙)
       }
       if (RU_C[ch]) tk.push(C(RU_C[ch], ch === "р" ? { nocoda: true } : undefined));
@@ -506,7 +506,19 @@
       case "pt": return mapWords(line, (w) => (/\p{L}/u.test(w) && !foreignPt(w) ? ptWord(w) : null));
       case "es": return mapWords(line, (w) => (/[a-zñáéíóúü]/i.test(w) ? esWord(w) : null));
       case "it": return mapWords(line, (w) => (/[a-zàèéìòù]/i.test(w) ? itWord(w) : null));
-      case "ru": return mapWords(line, (w) => (/[Ѐ-ӿ]/.test(w) ? ruWord(w) : null));
+      case "ru": return line.replace(WORD_RE, (w, off) => {
+        if (!/[Ѐ-ӿ]/.test(w)) return w;
+        const lw = w.toLowerCase();
+        if (lw === "в" || lw === "к" || lw === "с") {           // 한 글자 전치사: 뒤 낱말 첫소리에 맞춰 유성/무성
+          const m = /^\s+([а-яёА-ЯЁ])/.exec(line.slice(off + w.length));
+          const nx = m ? m[1].toLowerCase() : "";
+          const vl = "пфктшсчщхц".includes(nx);
+          const vd = "бгджз".includes(nx) || (lw === "с" && nx === "в" ? false : false);
+          const base = { "в": ["ㅂ", "ㅍ"], "к": ["ㄱ", "ㅋ"], "с": ["ㅈ", "ㅅ"] }[lw];
+          return syl(vl || !m ? base[1] : (lw === "в" ? base[0] : vd ? base[0] : base[1]), "ㅡ");
+        }
+        return ruWord(w);
+      });
       default: return line;
     }
   }
