@@ -141,18 +141,18 @@
   const INIT_ORDER = ["zh", "ch", "sh"].concat("bpmfdtnlgkhjqxrzcs".split(""));
   const FIN = {
     a: ["ㅏ", "", ""], o: ["ㅗ", "", ""], e: ["ㅓ", "", ""], i: ["ㅣ", "", ""], u: ["ㅜ", "", ""], "ü": ["ㅟ", "", ""],
-    ai: ["ㅏ", "", "이"], ei: ["ㅔ", "", "이"], ao: ["ㅏ", "", "오"], ou: ["ㅓ", "", "우"],
+    ai: ["ㅏ", "", "이"], ei: ["ㅔ", "", "이"], ao: ["ㅏ", "", "오"], ou: ["ㅗ", "", "우"],
     an: ["ㅏ", "ㄴ", ""], en: ["ㅓ", "ㄴ", ""], ang: ["ㅏ", "ㅇ", ""], eng: ["ㅓ", "ㅇ", ""], ong: ["ㅜ", "ㅇ", ""],
-    ia: ["ㅑ", "", ""], ie: ["ㅖ", "", ""], iao: ["ㅑ", "", "오"], iu: ["ㅠ", "", ""],
-    ian: ["ㅖ", "ㄴ", ""], in: ["ㅣ", "ㄴ", ""], iang: ["ㅑ", "ㅇ", ""], ing: ["ㅣ", "ㅇ", ""], iong: ["ㅠ", "ㅇ", ""],
-    ua: ["ㅘ", "", ""], uo: ["ㅝ", "", ""], uai: ["ㅘ", "", "이"], ui: ["ㅜ", "", "이"],
+    ia: ["ㅑ", "", ""], ie: ["ㅣ", "", "에"], iao: ["ㅑ", "", "오"], iu: ["ㅣ", "", "우"],
+    ian: ["ㅣ", "", "엔"], in: ["ㅣ", "ㄴ", ""], iang: ["ㅑ", "ㅇ", ""], ing: ["ㅣ", "ㅇ", ""], iong: ["ㅠ", "ㅇ", ""],
+    ua: ["ㅘ", "", ""], uo: ["ㅝ", "", ""], uai: ["ㅘ", "", "이"], ui: ["ㅞ", "", "이"],
     uan: ["ㅘ", "ㄴ", ""], un: ["ㅜ", "ㄴ", ""], uang: ["ㅘ", "ㅇ", ""],
-    "üe": ["ㅞ", "", ""], "üan": ["ㅟ", "", "안"], "ün": ["ㅟ", "ㄴ", ""],
+    "üe": ["ㅟ", "", "에"], "üan": ["ㅟ", "", "엔"], "ün": ["ㅟ", "ㄴ", ""],
   };
   const ZERO = { a: "아", ai: "아이", an: "안", ang: "앙", ao: "아오", e: "어", ei: "에이", en: "언", eng: "엉", er: "얼",
-    o: "오", ou: "어우", yi: "이", ya: "야", yao: "야오", ye: "예", you: "유", yan: "옌", yin: "인", yang: "양",
+    o: "오", ou: "어우", yi: "이", ya: "야", yao: "야오", ye: "예", you: "요우", yan: "옌", yin: "인", yang: "양",
     ying: "잉", yong: "융", wu: "우", wa: "와", wo: "워", wai: "와이", wei: "웨이", wan: "완", wen: "원",
-    wang: "왕", weng: "웡", yu: "위", yue: "웨", yuan: "위안", yun: "윈" };
+    wang: "왕", weng: "웡", yu: "위", yue: "위에", yuan: "위엔", yun: "윈" };
   const NO_GLIDE = { "ㅑ": "ㅏ", "ㅕ": "ㅓ", "ㅛ": "ㅗ", "ㅠ": "ㅜ", "ㅖ": "ㅔ", "ㅒ": "ㅐ" };
 
   function pinyinToHangul(py) {
@@ -164,9 +164,12 @@
     if ("jqx".includes(ini) && fin[0] === "u") fin = "ü" + fin.slice(1);
     const cho = INIT[ini];
     if (fin === "i" && ["zh", "ch", "sh", "r", "z", "c", "s"].includes(ini)) return compose(cho, "ㅡ");
-    if (fin === "üe" && (ini === "n" || ini === "l")) return compose(cho, "ㅟ") + "에";
     if (!FIN[fin]) return null;
     let [jung, jong, tail] = FIN[fin];
+    // j·q 뒤 ia·iao·iang·iong은 '자'가 아니라 실제 소리대로 '지아'
+    if ("jq".includes(ini) && "ㅑㅛㅠ".includes(jung)) {
+      return compose(cho, "ㅣ") + compose("ㅇ", ({ "ㅑ": "ㅏ", "ㅛ": "ㅗ", "ㅠ": "ㅜ" })[jung], jong) + tail;
+    }
     if ("ㅈㅊㅉ".includes(cho)) jung = NO_GLIDE[jung] || jung;
     return compose(cho, jung, jong) + tail;
   }

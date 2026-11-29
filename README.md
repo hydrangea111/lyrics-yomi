@@ -15,7 +15,8 @@
 | 광동어 | to-jyutping(월병) → 한글 |
 | 영어 | CMU 발음 사전(ARPAbet) → 한글. 사전에 없는 단어는 원문 유지 |
 | 프랑스어 | ipa-dict(IPA) → 한글. 사전에 없는 단어는 원문 유지 |
-| 러시아어·스페인어·포르투갈어(브라질)·이탈리아어 | 철자 기준 규칙 변환 |
+| 러시아어 | Wiktionary 강세 사전 + 규칙(모음 약화·유성/무성 동화·어말 무성화·묵음 자음) → 실제 발음 기준 한글 |
+| 스페인어·포르투갈어(브라질)·이탈리아어 | 철자 기준 규칙 변환(포르투갈어 비음 받침은 뒤 자음에 동화) |
 
 공통 한글 조합 엔진(`public/langs.js`의 `hangulize`)이 자음·모음 토큰을 음절로 묶고, 받침·으 삽입·블라/플라 같은 자음군을 처리합니다.
 
@@ -30,6 +31,7 @@ desktop/        같은 변환 로직의 Python/Tkinter 데스크톱 버전(일�
 
 `public/dict/fr.json`은 [ipa-dict](https://github.com/open-dict-data/ipa-dict)의 `fr_FR`에서 첫 발음만 뽑아 JSON으로 만든 것이고,
 `public/dict/cmu.json`은 `tools/build_dicts.mjs`로 만듭니다.
+`public/dict/ruStress.json`은 [kaikki.org](https://kaikki.org/)의 Wiktionary 러시아어 추출본(CC BY-SA 3.0)에서 강세 표시가 있는 어형을 뽑은 것이고, `tools/ru_extract.cjs`로 만듭니다.
 
 ## 배포
 
@@ -41,7 +43,7 @@ firebase deploy --only hosting --project <프로젝트>
 ## 사용한 오픈소스
 
 kuromoji (Apache-2.0, 사전은 IPADIC 라이선스), pinyin-pro (MIT), to-jyutping (BSD-2-Clause),
-cmu-pronouncing-dictionary (ISC), ipa-dict (MIT).
+cmu-pronouncing-dictionary (ISC), ipa-dict (MIT), Wiktionary 러시아어 강세 데이터 (CC BY-SA 3.0, kaikki.org 경유).
 
 ## 라이선스
 

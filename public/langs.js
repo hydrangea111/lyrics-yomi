@@ -40,6 +40,7 @@
       if (t.v) { out.push(syl("ㅇ", t.v)); continue; }
       let c = t.c;
       if (t.coda && open() && JONG.includes(c)) { addCoda(c); continue; }
+      if (t.coda && c === "ㄹ" && n && n.l) continue;   // 어두 gli·lh: 앞에 받침으로 붙일 음절이 없으면 생략
       if (t.l && n && n.v && i > 0 && tk[i - 1].v && open()) addCoda("ㄹ");   // 모음 사이 l → ㄹㄹ (hello→헬로)
       if (n && n.v) {
         let v = n.v;
@@ -202,14 +203,19 @@
       const ch = w[i], nx = w[i + 1], nx2 = w[i + 2], pv = w[i - 1];
       const atEnd = i === L - 1 || (nx === "s" && i === L - 2);
       if (ch === "ã" || ch === "õ") {
-        tk.push(V(ch === "ã" ? "ㅏ" : "ㅗ")); tk.push(C("ㅇ", { coda: true }));
-        if (nx === "o") i++;                                          // ão → 앙
-        else if (nx === "e") { tk.push(V("ㅣ")); i++; }               // ãe, õe → 잉
+        tk.push(V(ch === "ã" ? "ㅏ" : "ㅗ"));
+        if (nx === "e") { tk.push(V("ㅣ")); tk.push(C("ㅇ", { coda: true })); i++; }   // ãe → 마잉, õe → 오잉
+        else if (nx === "o") { tk.push(V("ㅜ")); tk.push(C("ㅇ", { coda: true })); i++; }  // ão → 아웅
+        else tk.push(C("ㅇ", { coda: true }));
         continue;
       }
       if (PT_V[ch]) {
         const nasalM = (nx === "m" || nx === "n") && (!isV(nx2) && nx2 !== "h" || !nx2) && "aeiouáéíóúâêô".includes(ch);
-        if (nasalM) { tk.push(V(PT_V[ch])); tk.push(C("ㅇ", { coda: true })); i++; continue; }
+        if (nasalM) {   // 비음 받침은 뒤 자음에 동화: b·p 앞 ㅁ, d·t 등 ㄴ, k·g 앞·어말 ㅇ
+          const k = "kgcqx".includes(nx2 || "") && !(nx2 === "c" && w[i + 3] && eiNext(w[i + 3]));
+          const nas = !nx2 ? "ㅇ" : ("bp".includes(nx2) ? "ㅁ" : k ? "ㅇ" : "ㄴ");
+          tk.push(V(PT_V[ch])); tk.push(C(nas, { coda: true })); i++; continue;
+        }
         if (atEnd && ch === "e") tk.push(V("ㅣ"));
         else if (atEnd && ch === "o") tk.push(V("ㅜ"));
         else tk.push(V(PT_V[ch]));
@@ -306,29 +312,95 @@
     return hangulize(tk);
   }
 
-  /* ---------------- 러시아어 ---------------- */
+  /* ---------------- 러시아어 (강세 사전 + 실제 발음 규칙) ---------------- */
   const RU_C = { "б": "ㅂ", "в": "ㅂ", "г": "ㄱ", "д": "ㄷ", "ж": "ㅈ", "з": "ㅈ", "к": "ㅋ", "м": "ㅁ", "н": "ㄴ",
-    "п": "ㅍ", "р": "ㄹ", "с": "ㅅ", "т": "ㅌ", "ф": "ㅍ", "х": "ㅎ", "ц": "ㅊ", "ч": "ㅊ" };
+    "п": "ㅍ", "р": "ㄹ", "с": "ㅅ", "т": "ㅌ", "ф": "ㅍ", "х": "ㅎ", "ц": "ㅉ", "ч": "ㅊ" };
   const RU_V = { "а": "ㅏ", "о": "ㅗ", "у": "ㅜ", "ы": "ㅡ", "э": "ㅔ", "и": "ㅣ" };
   const RU_IOT = { "я": "ㅏ", "ю": "ㅜ", "ё": "ㅗ", "е": "ㅔ" };
+  const RU_VOWELS = "аеёиоуыэюя";
+  const RU_DEVOICE = { "б": "п", "в": "ф", "г": "к", "д": "т", "ж": "ш", "з": "с" };
+  const RU_VOICE = { "п": "б", "ф": "в", "к": "г", "т": "д", "ш": "ж", "с": "з" };
+  const RU_VLESS = "пфктшсчщхц", RU_VCD = "бгджз";
+  const RU_CLITIC = { "не": "니", "по": "파", "ни": "니" };
+  const RU_STOP_CODA = { "к": "ㄱ", "п": "ㅂ", "т": "ㅅ" };
 
   function ruWord(word) {
     let w = word.toLowerCase();
-    w = w.replace(/(о|е)го$/, (m, a) => a + "во");        // -ого, -его
+    if (RU_CLITIC[w]) return RU_CLITIC[w];
+    const vo = (s, upto) => { let n = 0; for (let i = 0; i < upto; i++) if (RU_VOWELS.includes(s[i])) n++; return n; };
+    let stress = null;
+    const acute = w.indexOf("́");                       // 사용자가 직접 단 강세 표시
+    if (acute > 0) { stress = vo(w, acute); w = w.replace(/́/g, ""); }
+    w = w.replace(/[^а-яё]/g, "");
+    if (!w) return "";
+    const nV = vo(w, w.length);
+    if (stress === null) {
+      const yo = w.indexOf("ё");
+      if (yo >= 0) stress = vo(w, yo);
+      else if (nV <= 1) stress = 0;
+      else {
+        const d = data.ruStress;
+        const s = d && d[w];
+        if (s !== undefined && s !== null) stress = +s;
+      }
+    }
+    // 철자와 소리가 다른 곳
+    w = w.replace(/^что/, "што").replace(/^чтоб/, "штоб").replace(/конечно/, "конешно").replace(/скучно/, "скушно")
+      .replace(/(о|е)го$/, "$1во").replace(/^сегодня/, "севодня").replace(/вств/g, "ств").replace(/стн/g, "сн")
+      .replace(/здн/g, "зн").replace(/лнц/g, "нц").replace(/рдц/g, "рц").replace(/стл/g, "сл")
+      .replace(/(сч|зч)/g, "щ").replace(/т?ь?ся$/, (m) => (m.endsWith("ться") || m === "тся" ? "ца" : m));
+    // 유성·무성 동화, 어말 무성화
+    const arr = w.split("");
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const c = arr[i];
+      if (!RU_DEVOICE[c] && !RU_VOICE[c]) continue;
+      let j = i + 1;
+      while (arr[j] === "ь" || arr[j] === "ъ") j++;
+      const nx = arr[j];
+      if (nx === undefined || RU_VLESS.includes(nx)) { if (RU_DEVOICE[c]) arr[i] = RU_DEVOICE[c]; }
+      else if (RU_VCD.includes(nx) && RU_VOICE[c]) arr[i] = RU_VOICE[c];
+    }
     const tk = [];
-    for (let i = 0; i < w.length; i++) {
-      const ch = w[i], prev = w[i - 1];
-      if (RU_V[ch]) tk.push(V(RU_V[ch]));
-      else if (RU_IOT[ch]) {
+    let k = -1;
+    const last = nV - 1;
+    for (let i = 0; i < arr.length; i++) {
+      const ch = arr[i], prev = arr[i - 1];
+      const isV = RU_VOWELS.includes(ch);
+      if (isV) k++;
+      const known = stress !== null;
+      const stressed = !known || k === stress;
+      const pre = known && k < stress, firstPre = known && k === stress - 1;
+      if (RU_V[ch] && ch !== "а" && ch !== "о") { tk.push(V(RU_V[ch])); continue; }
+      if (ch === "а") { tk.push(V(stressed || firstPre || k === 0 || k === last ? "ㅏ" : "ㅓ")); continue; }
+      if (ch === "о") {
+        if (stressed) tk.push(V("ㅗ"));
+        else tk.push(V(firstPre || k === 0 ? "ㅏ" : "ㅓ"));
+        continue;
+      }
+      if (RU_IOT[ch]) {
         const afterVowelOrStart = !prev || RU_V[prev] || RU_IOT[prev] || prev === "ь" || prev === "ъ" || prev === "й";
+        if ((ch === "е" || ch === "я") && !stressed && (ch === "е" || pre)) {   // 강세 없는 е·(강세 앞) я → 이
+          if (afterVowelOrStart) tk.push(G("y"));
+          tk.push(V("жшц".includes(prev || "-") ? "ㅡ" : "ㅣ")); continue;
+        }
         if (ch === "е" && !afterVowelOrStart) tk.push(V("ㅔ"));
-        else { tk.push(G("y")); tk.push(V(RU_IOT[ch])); }
-      } else if (ch === "ь") {
-        if (i === w.length - 1 && "чшщ".includes(prev || "-")) tk.push(V("ㅣ"));   // ночь → 노치
-      } else if (ch === "й") tk.push(G("y"));
-      else if (ch === "л") tk.push(C("ㄹ", { l: true }));
-      else if (ch === "ш" || ch === "щ") { tk.push(C("ㅅ")); tk.push(G("y")); }
-      else if (RU_C[ch]) tk.push(C(RU_C[ch], ch === "р" ? { nocoda: true } : undefined));
+        else { if (!"шщ".includes(prev || "-")) tk.push(G("y")); tk.push(V(RU_IOT[ch])); }
+        continue;
+      }
+      if (ch === "ъ") continue;
+      if (ch === "ь") {
+        const p = prev;
+        if (i === arr.length - 1 && p && "чшщжтпфксзбвгдхр".includes(p)) tk.push(V("ㅣ"));   // ночь 노치, ть 티, рь 리
+        continue;
+      }
+      if (ch === "й") { tk.push(G("y")); continue; }
+      if (ch === "л") { tk.push(C("ㄹ", { l: true })); continue; }
+      if (ch === "ш" || ch === "щ") { tk.push(C("ㅅ")); tk.push(G("y")); continue; }
+      if (RU_STOP_CODA[ch] && tk.length && tk[tk.length - 1].v &&
+        (i === arr.length - 1 || "кптчцсшщхф".includes(arr[i + 1]))) {
+        tk.push(C(RU_STOP_CODA[ch], { coda: true })); continue;                   // 어말 무성 파열음은 받침(드룩·흘렙)
+      }
+      if (RU_C[ch]) tk.push(C(RU_C[ch], ch === "р" ? { nocoda: true } : undefined));
     }
     return hangulize(tk);
   }
