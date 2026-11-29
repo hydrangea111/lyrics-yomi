@@ -19,7 +19,14 @@
   const loaded={};
   function loadJa(){
     if(loaded.ja) return loaded.ja;
-    return loaded.ja=new Promise((res,rej)=>kuromoji.builder({dicPath:'dict/'}).build((e,t)=>{ if(e){loaded.ja=null;rej(e);} else {tk=t;res();} }));
+    const TOTAL=17791956;   // dict/*.dat.gz 전송 크기 합
+    const tick=setInterval(()=>{
+      if(sel.value!=='ja') return;
+      let got=0; for(const r of performance.getEntriesByType('resource')) if(/\/dict\/[^\/]+\.dat\.gz/.test(r.name)) got+=r.transferSize||r.encodedBodySize||0;
+      const pct=Math.min(99,Math.round(got/TOTAL*100));
+      st.textContent='일본어 사전을 불러오는 중… '+(got?pct+'% ':'')+'(처음 한 번만, 약 18MB. 다음부터는 저장된 사전을 씁니다)';
+    },300);
+    return loaded.ja=new Promise((res,rej)=>kuromoji.builder({dicPath:'dict/'}).build((e,t)=>{ clearInterval(tick); if(e){loaded.ja=null;rej(e);} else {tk=t;res();} }));
   }
   function loadDict(lang){
     const d=DICT[lang]; if(!d) return Promise.resolve();
