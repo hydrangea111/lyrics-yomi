@@ -229,7 +229,8 @@
           break;
         case "ç": tk.push(C("ㅅ")); break;
         case "d": tk.push(C((nx === "i" || nx === "í" || (nx === "e" && i === L - 2)) ? "ㅈ" : "ㄷ")); break;
-        case "t": tk.push(C((nx === "i" || nx === "í" || (nx === "e" && i === L - 2)) ? "ㅊ" : "ㅌ")); break;
+        case "t": if (nx === "c" && nx2 === "h") { tk.push(C("ㅊ")); tk.push(G("y")); i += 2; break; }
+          tk.push(C((nx === "i" || nx === "í" || (nx === "e" && i === L - 2)) ? "ㅊ" : "ㅌ")); break;
         case "g":
           if (nx === "u" && eiNext(nx2)) { tk.push(C("ㄱ")); i++; }
           else tk.push(C(eiNext(nx) ? "ㅈ" : "ㄱ"));
@@ -466,6 +467,21 @@
     return line.replace(WORD_RE, (w) => { const r = fn(w); return r == null ? w : r; });
   }
 
+  /* 포르투갈어가 아닌 듯한 낱말(영어 등)은 변환하지 않고 원문 그대로 둔다 */
+  const PT_EN = new Set(("love heart hearts friend friends forever tonight baby girl boy life dream dreams away stay never ever " +
+    "your you and are was but all just like know only feel make give need want say the this that with from have been they them " +
+    "when where what who why how can will would could should about again always every world light night day eyes mind soul " +
+    "baby oh yeah hey").split(" "));
+  function foreignPt(word) {
+    const w = word.toLowerCase().replace(/[’']/g, "");
+    if (/[^a-zà-úãõâêôçü]/.test(w)) return true;                       // 포르투갈어 문자가 아닌 글자(ñ·ö·키릴 등)
+    if (/(ck|th|sh|ph|wh|ee|oo|ght|ough|tion|ing$|ly$|ould|ey$|ay$|ew$|ow$|ll|kk|ww|yy|ff|dd|bb|gg|pp|tt|zz|mm|nn|cc[^eií])/.test(w)) return true;
+    if (/[kwy]/.test(w) && !/^(kátia|kaká|karol|kleber|wagner|walter|william|yara|yuri|kg|km|show|shopping)$/.test(w) && w.length > 1) return true;
+    if (/(.)/.test(w)) return true;
+    if (PT_EN.has(w)) return true;
+    return false;
+  }
+
   const EN_FIX = { hello: "HH EH L OW", hallo: "HH EH L OW" };
   function convertLine(lang, line) {
     switch (lang) {
@@ -487,7 +503,7 @@
         }
         return null;
       });
-      case "pt": return mapWords(line, (w) => (/\p{L}/u.test(w) ? ptWord(w) : null));
+      case "pt": return mapWords(line, (w) => (/\p{L}/u.test(w) && !foreignPt(w) ? ptWord(w) : null));
       case "es": return mapWords(line, (w) => (/[a-zñáéíóúü]/i.test(w) ? esWord(w) : null));
       case "it": return mapWords(line, (w) => (/[a-zàèéìòù]/i.test(w) ? itWord(w) : null));
       case "ru": return mapWords(line, (w) => (/[Ѐ-ӿ]/.test(w) ? ruWord(w) : null));
