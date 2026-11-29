@@ -572,7 +572,7 @@
   const PT_EN = new Set(("love heart hearts friend friends forever tonight baby girl boy life dream dreams away stay never ever " +
     "your you and are was but all just like know only feel make give need want say the this that with from have been they them " +
     "when where what who why how can will would could should about again always every world light night day eyes mind soul " +
-    "baby oh yeah hey").split(" "));
+    "baby oh yeah hey hello hi my is it we he she be of to so up us at an by if or much so too very more most some any many").split(" "));
   function foreignPt(word) {
     const w = word.toLowerCase().replace(/[’']/g, "");
     if (/[^a-zà-úãõâêôçü]/.test(w)) return true;                       // 포르투갈어 문자가 아닌 글자(ñ·ö·키릴 등)
@@ -598,25 +598,63 @@
   function ptKind(w) {
     const lw = w.toLowerCase().replace(/[’']/g, "");
     if (/[^a-zà-úãõâêôçü]/.test(lw)) return "other";                       // 다른 문자·비포르투갈어 글자는 그대로
+    if (lw.length === 1 && PT_COMMON.has(lw)) return "cmu";
     if (PT_COMMON.has(lw) || /[ãõçáéíóúâêôà]/.test(lw) ||
-      /(ção|ções|ão|ões|mente|dade|inho|inha|ável|ível|ando|endo|indo|eiro|eira|oso|osa|agem|ência|ância|ismo|ista)$/.test(lw)) return "pt";
+      /(ção|ções|ão|ões|mente|dade|inho|inha|ável|ível|ando|endo|indo|eiro|eira|oso|osa|agem|ência|ância|ismo|ista)$/.test(lw)) return "native";
     if (foreignPt(w)) return "en";
-    return data.cmu && data.cmu[lw] ? "cmu" : "no";
+    return cmuKind(lw);
   }
-  function ptLine(line) {
+  /* 줄 단위 판별 공통: kindFn(w) → other|native|en|cmu|no. 영어 우세 줄이면 영어는 그대로 */
+  function mixedLine(line, kindFn, convert) {
     const words = line.match(WORD_RE) || [];
-    const kinds = words.map(ptKind);
+    const kinds = words.map(kindFn);
     const cnt = (k) => kinds.filter((x) => x === k).length;
-    const nEn = cnt("en"), nPt = cnt("pt"), nCmu = cnt("cmu"), nNo = cnt("no");
-    const englishLine = (nEn > 0 && nEn > nPt) || (nPt === 0 && nCmu > 0 && nNo === 0);
+    const nEn = cnt("en"), nNat = cnt("native"), nW = cnt("cmuw"), nCmu = cnt("cmu") + nW, nNo = cnt("no");
+    // 영어 낱말이 확실한 것이 (포르투갈어·스페인어·이탈리아어로도 읽힐 수 있는 낱말 포함) 더 많을 때만 영어 줄
+    const englishLine = (nEn > 0 && nEn > nNat + nW) || (nNat === 0 && nCmu > 0 && nNo === 0);
     let idx = 0;
     return line.replace(WORD_RE, (w) => {
       const k = kinds[idx++];
       if (k === "other" || k === "en") return w;
-      if (k === "pt") return ptWord(w);
-      return englishLine ? w : ptWord(w);
+      if (k === "native") return convert(w);
+      return englishLine ? w : convert(w);
     });
   }
+  const enLike = (w) => /(ck|th|sh|ph|wh|ee|oo|ght|ough|tion|ing$|ly$|ould|ey$|ay$|ew$|ow$)/.test(w) || PT_EN.has(w) || /(.)/.test(w);
+  const cmuHas = (lw) => !!(data.cmu && data.cmu[lw]);
+  const cmuKind = (lw) => (cmuHas(lw) ? (/[aeiouàèéìòù]$/.test(lw) ? "cmuw" : "cmu") : "no");
+  const ES_COMMON = new Set(("a o y e u de del la el lo los las un una unos unas que se yo tú tu él ella nosotros ellos ellas me te le les mi mis su sus " +
+    "más pero por para con sin ya no sí si bien mal sol mar sal luz paz dolor vez día vida amor casa cielo tierra mundo sueño tiempo noche corazón " +
+    "beso al en es son soy eres está estoy estás están fue era ser estar ir ver dar hacer decir poder querer saber quiero quieres puedo " +
+    "aquí allí ahí hoy ayer mañana siempre nunca muy poco nada todo todos toda todas cuando donde como porque quien cual mismo otra otro ni " +
+    "hola adiós gracias amigo amiga niño niña mujer hombre gente madre padre hijo hija ojos boca mano agua fuego viento lluvia flor luna estrella " +
+    "mar río playa verano invierno año mes hora muerte alma dios verdad mentira música canción voz silencio sombra azul verde rojo blanco negro " +
+    "grande pequeño nuevo viejo bueno buena malo mala lindo linda feliz triste fuerte dulce baila bailar canta cantar vamos vámonos oye mira ven " +
+    "dime déjame quédate contigo conmigo ti mí tú").split(" "));
+  function esKind(w) {
+    const lw = w.toLowerCase().replace(/[’']/g, "");
+    if (/[^a-záéíóúüñ]/.test(lw)) return "other";
+    if (lw.length === 1 && ES_COMMON.has(lw)) return "cmu";
+    if (ES_COMMON.has(lw) || /[áéíóúñ]/.test(lw) || /(ción|ciones|mente|dad|ando|iendo|ito|ita|oso|osa|ismo|ista|ado|ada|ido|ida)$/.test(lw)) return "native";
+    if (enLike(lw) || /[kw]/.test(lw)) return "en";
+    return cmuKind(lw);
+  }
+  const IT_COMMON = new Set(("a e o i il lo la gli le un uno una dei delle del della di da in con su per tra fra che chi cui non si no sì " +
+    "io tu lui lei noi voi loro mi ti ci vi mio mia miei tuo tua suo sua più ma già bene male sole mare luce pace vita amore casa cielo terra " +
+    "mondo sogno tempo notte cuore bacio ciao grazie amico amica uomo donna gente madre padre figlio figlia occhi bocca mano acqua fuoco vento " +
+    "pioggia fiore luna stella estate inverno anno ora morte anima dio verità musica canzone voce silenzio ombra azzurro verde rosso bianco nero " +
+    "grande piccolo nuovo vecchio buono bella bello felice triste forte dolce sempre mai molto poco niente tutto tutti tutta quando dove come " +
+    "perché chi quale stesso altra altro né sono sei è siamo siete essere stare andare vedere dare fare dire potere volere sapere voglio vuoi " +
+    "qui lì qua là oggi ieri domani").split(" "));
+  function itKind(w) {
+    const lw = w.toLowerCase().replace(/[’']/g, "");
+    if (/[^a-zàèéìòù]/.test(lw)) return "other";
+    if (lw.length === 1 && IT_COMMON.has(lw)) return "cmu";
+    if (IT_COMMON.has(lw) || /[àèéìòù]/.test(lw) || /(zione|zioni|mente|ità|ando|endo|ino|ina|oso|osa|ismo|ista|ato|ata|ito|ita|gli|ghi|ghe)$/.test(lw)) return "native";
+    if (enLike(lw) || /[kwxyj]/.test(lw)) return "en";
+    return cmuKind(lw);
+  }
+  function ptLine(line) { return mixedLine(line, ptKind, ptWord); }
 
   const EN_FIX = { hello: "HH EH L OW", hallo: "HH EH L OW" };
   function convertLine(lang, line) {
@@ -641,8 +679,8 @@
       });
       case "pt": return ptLine(line);
       case "de": return mapWords(line, (w) => (/^[a-zäöüßA-ZÄÖÜ'’]+$/.test(w) ? deWord(w) : null));
-      case "es": return mapWords(line, (w) => (/[a-zñáéíóúü]/i.test(w) ? esWord(w) : null));
-      case "it": return mapWords(line, (w) => (/[a-zàèéìòù]/i.test(w) ? itWord(w) : null));
+      case "es": return mixedLine(line, esKind, esWord);
+      case "it": return mixedLine(line, itKind, itWord);
       case "ru": return line.replace(WORD_RE, (w, off) => {
         if (!/[Ѐ-ӿ]/.test(w)) return w;
         const lw = w.toLowerCase();

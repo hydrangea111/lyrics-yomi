@@ -10,13 +10,13 @@
     yue:'광동어는 한자를 월병(Jyutping)으로 읽어 한글로 옮깁니다. 구어체 한자·다음자는 틀릴 수 있고, 성조는 표기하지 않습니다.',
     en:'영어는 CMU 발음 사전 기준(미국 발음)입니다. 사전에 없는 단어는 그대로 둡니다. 노래에서 늘이거나 줄여 부르는 발음은 반영되지 않습니다.',
     ru:'러시아어는 강세 사전(Wiktionary)으로 모음 약화(о→아 등), 유성·무성 동화, 어말 무성화를 반영한 실제 발음 기준입니다. 사전에 없거나 강세가 둘로 갈리는 단어는 철자대로 적습니다.',
-    es:'스페인어는 철자 기준 규칙 변환입니다(중남미 발음 기준, c·z=ㅅ).',
+    es:'스페인어는 철자 기준 규칙 변환입니다(중남미 발음 기준, c·z=ㅅ). 영어 등 다른 언어 낱말과 다른 문자는 그대로 둡니다.',
     pt:'포르투갈어는 브라질 발음 기준 규칙 변환이며, 영어 등 다른 언어 낱말과 다른 문자는 그대로 둡니다(di·ti는 지·치, 어말 o는 우, 어말 e는 이, 비음은 뒤 자음에 맞춰 ㅁ·ㄴ·ㅇ). 강세는 반영되지 않습니다.',
-    it:'이탈리아어는 철자 기준 규칙 변환입니다.',
+    it:'이탈리아어는 철자 기준 규칙 변환입니다. 영어 등 다른 언어 낱말과 다른 문자는 그대로 둡니다.',
     de:'독일어는 철자 기준 규칙 변환이며 실제 발음에 맞춥니다(어말 b·d·g 무성화, ch=ㅎ, sch·st·sp=슈, -e·-er·-en 약화, 모음 뒤 h 묵음). 강세 위치는 반영되지 않습니다.',
     fr:'프랑스어는 발음 사전(IPA)을 거쳐 변환합니다. 연음(리에종)·노래할 때의 e 발음은 반영되지 않습니다.'
   };
-  const DICT={en:['cmu','dict/cmu.json'],fr:['fr','dict/fr.json'],ru:['ruStress','dict/ruStress.json'],pt:['cmu','dict/cmu.json']};
+  const DICT={en:['cmu','dict/cmu.json'],fr:['fr','dict/fr.json'],ru:['ruStress','dict/ruStress.json'],pt:['cmu','dict/cmu.json'],es:['cmu','dict/cmu.json'],it:['cmu','dict/cmu.json']};
   const loaded={};
   function loadJa(){
     if(loaded.ja) return loaded.ja;
